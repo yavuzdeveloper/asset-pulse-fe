@@ -15,6 +15,18 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+function showForecastFocus() {
+  window.dispatchEvent(new Event("gold-chart-forecast-focus"));
+}
+
+function showAll() {
+  window.dispatchEvent(new Event("gold-chart-show-all"));
+}
+
+function resetZoom() {
+  window.dispatchEvent(new Event("gold-chart-reset-zoom"));
+}
+
 export default function GoldChart() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [visibility, setVisibility] =
@@ -52,18 +64,6 @@ export default function GoldChart() {
       ...current,
       [key]: !current[key],
     }));
-  }
-
-  function showForecastFocus() {
-    window.dispatchEvent(new Event("gold-chart-forecast-focus"));
-  }
-
-  function showAll() {
-    window.dispatchEvent(new Event("gold-chart-show-all"));
-  }
-
-  function resetZoom() {
-    window.dispatchEvent(new Event("gold-chart-reset-zoom"));
   }
 
   if (loading) return <p>Loading gold chart...</p>;

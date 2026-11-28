@@ -14,6 +14,7 @@ import {
 import GoldChartTooltip from "./GoldChartTooltip";
 
 import type { ForecastResponse, ChartVisibility } from "./goldChart.types";
+import { VerticalLinePrimitive } from "./VerticalLinePrimitive";
 
 type Props = {
   forecast: ForecastResponse;
@@ -163,6 +164,23 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
     }));
 
     actualSeries.setData(actualData);
+
+    const nowPrimitive = lastPoint
+      ? new VerticalLinePrimitive(
+          lastPoint.date as Time,
+          new Date(`${lastPoint.date}T00:00:00`)
+            .toLocaleDateString("en-GB", {
+              day: "2-digit",
+              month: "short",
+              timeZone: "UTC",
+            })
+            .toUpperCase(),
+        )
+      : null;
+
+    if (nowPrimitive) {
+      actualSeries.attachPrimitive(nowPrimitive);
+    }
 
     const forecastPoints = forecast.forecasts.filter(day => day.date !== null);
 
@@ -370,6 +388,9 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
       chart.unsubscribeCrosshairMove(handleCrosshairMove);
 
       resizeObserver.disconnect();
+      if (nowPrimitive) {
+        actualSeries.detachPrimitive(nowPrimitive);
+      }
       chart.remove();
 
       chartRef.current = null;
