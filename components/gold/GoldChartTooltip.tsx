@@ -36,29 +36,29 @@ export default function GoldChartTooltip({
       </p>
 
       <div className="space-y-2">
-        {(values ?? []).map(item => (
-          <div
-            key={item.series}
-            className="flex items-center justify-between gap-5"
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="text-xs text-zinc-300">{item.series}</span>
-            </div>
+        {(values ?? [])
+          .filter(item => item.price !== null)
+          .map(item => (
+            <div
+              key={item.series}
+              className="flex items-center justify-between gap-5"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span className="text-xs text-zinc-300">{item.series}</span>
+              </div>
 
-            <span className="text-sm font-medium tabular-nums text-white">
-              {item.price === null
-                ? "—"
-                : `$${item.price.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-            </span>
-          </div>
-        ))}
+              <span className="text-sm font-medium tabular-nums text-white">
+                {`$${item.price!.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}`}
+              </span>
+            </div>
+          ))}
       </div>
     </div>
   );
