@@ -13,11 +13,16 @@ import {
 
 import GoldChartTooltip from "./GoldChartTooltip";
 
-import type { ForecastResponse, ChartVisibility } from "./goldChart.types";
+import type {
+  ForecastResponse,
+  ChartVisibility,
+  ForecastHistoryResponse,
+} from "./goldChart.types";
 import { VerticalLinePrimitive } from "./VerticalLinePrimitive";
 
 type Props = {
   forecast: ForecastResponse;
+  forecastHistory: ForecastHistoryResponse | null;
   visibility: ChartVisibility;
 };
 
@@ -41,9 +46,14 @@ const SERIES_NAMES: Record<string, string> = {
   randomForest: "Random Forest",
   linearRegression: "Linear Regression",
   xgboost: "XGBoost",
+  historicalForecast: "Saved XGBoost Forecasts",
 };
 
-export default function GoldPriceChart({ forecast, visibility }: Props) {
+export default function GoldPriceChart({
+  forecast,
+  visibility,
+  forecastHistory,
+}: Readonly<Props>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
@@ -150,6 +160,13 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
       return series;
     };
 
+    const historicalForecastSeries = createLine(
+      "historicalForecast",
+      "#06b6d4",
+      2,
+      2,
+    );
+
     const actualSeries = createLine("actual", "#16a34a", 2);
     const naiveSeries = createLine("naive", "#3b82f6", 2, 2);
     const rfSeries = createLine("randomForest", "#f59e0b", 3);
@@ -158,10 +175,15 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
 
     const lastPoint = forecast.historical[forecast.historical.length - 1];
 
-    const actualData = forecast.historical.map(point => ({
-      time: point.date as Time,
-      value: point.close,
-    }));
+    const actualData = forecastHistory?.prices
+      ? forecastHistory.prices.map(point => ({
+          time: point.date as Time,
+          value: point.close,
+        }))
+      : forecast.historical.map(point => ({
+          time: point.date as Time,
+          value: point.close,
+        }));
 
     actualSeries.setData(actualData);
 
@@ -227,10 +249,24 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
         ]
       : [];
 
+    const historicalForecastData = (forecastHistory?.historical_forecasts ?? [])
+      .filter(point => point.target_metric === "close")
+      .sort((a, b) => a.target_date.localeCompare(b.target_date))
+      .map(point => ({
+        time: point.target_date as Time,
+        value: point.predicted_value,
+      }));
+
     naiveSeries.setData(naiveData);
     rfSeries.setData(rfData);
     lrSeries.setData([]);
     xgbSeries.setData(xgbData);
+
+    historicalForecastSeries.setData(historicalForecastData);
+
+    console.log("Forecast history response::", forecastHistory);
+    console.log("Historical forecast chart data::", historicalForecastData);
+    console.log("Historical forecast count::", historicalForecastData.length);
 
     // Tooltip interaction.
     const handleCrosshairMove = (param: MouseEventParams<Time>) => {
@@ -274,6 +310,11 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
           key: "xgboost",
           series: xgbSeries,
           color: "#ef4444",
+        },
+        {
+          key: "historicalForecast",
+          series: historicalForecastSeries,
+          color: "#06b6d4",
         },
       ] as const;
 
@@ -331,13 +372,21 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
     resizeObserver.observe(container);
 
     // Initial view.
-    const visibleHistory = forecast.historical.slice(-7);
-    const lastForecast = forecastPoints[forecastPoints.length - 1];
+    const visibleHistory = forecastHistory?.prices.length
+      ? forecastHistory.prices.slice(-7)
+      : forecast.historical.slice(-7);
 
-    if (visibleHistory.length > 0 && lastForecast?.date) {
+    const lastHistoricalForecast =
+      historicalForecastData[historicalForecastData.length - 1];
+
+    const lastForecastDate = forecastPoints[forecastPoints.length - 1]?.date;
+
+    const visibleEndDate = lastHistoricalForecast?.time ?? lastForecastDate;
+
+    if (visibleHistory.length > 0 && visibleEndDate) {
       chart.timeScale().setVisibleRange({
         from: visibleHistory[0].date as Time,
-        to: lastForecast.date as Time,
+        to: visibleEndDate as Time,
       });
     } else {
       chart.timeScale().fitContent();
@@ -396,7 +445,7 @@ export default function GoldPriceChart({ forecast, visibility }: Props) {
       chartRef.current = null;
       seriesRef.current = {};
     };
-  }, [forecast, visibility]);
+  }, [forecast, forecastHistory, visibility]);
 
   // Update series visibility.
   useEffect(() => {

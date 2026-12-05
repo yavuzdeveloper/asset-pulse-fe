@@ -21,6 +21,37 @@ export type ForecastDay = {
   };
 };
 
+export type ActualPricePoint = {
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number;
+};
+
+export type HistoricalForecastPoint = {
+  target_date: string;
+  horizon_days: number;
+  target_metric: "high" | "low" | "close";
+  predicted_value: number;
+  actual_close: number;
+  generated_at: string;
+  model_name: string;
+  model_version: string;
+};
+
+export type ForecastHistoryResponse = {
+  symbol: string;
+  currency: string;
+  unit: string;
+  prices: ActualPricePoint[];
+  forecasts: HistoricalForecastPoint[];
+  historical_forecasts: HistoricalForecastPoint[];
+  total_price_records: number;
+  total_forecast_records: number;
+  total_historical_forecast_records: number;
+};
+
 export type ForecastResponse = {
   symbol?: string;
   currency?: string;
@@ -38,7 +69,8 @@ export type SeriesKey =
   | "naive"
   | "randomForest"
   | "linearRegression"
-  | "xgboost";
+  | "xgboost"
+  | "historicalForecast";
 
 export type ChartSeries = {
   key: SeriesKey;
@@ -59,6 +91,11 @@ export const SERIES: ChartSeries[] = [
   { key: "randomForest", label: "Random Forest", color: "#f59e0b" },
   { key: "linearRegression", label: "Linear Regression", color: "#a78bfa" },
   { key: "xgboost", label: "XGBoost", color: "#ef4444" },
+  {
+    key: "historicalForecast",
+    label: "Saved XGBoost Forecasts",
+    color: "#06b6d4",
+  },
 ];
 
 export const DEFAULT_VISIBILITY: ChartVisibility = {
@@ -67,4 +104,5 @@ export const DEFAULT_VISIBILITY: ChartVisibility = {
   randomForest: true,
   linearRegression: true,
   xgboost: true,
+  historicalForecast: true,
 };

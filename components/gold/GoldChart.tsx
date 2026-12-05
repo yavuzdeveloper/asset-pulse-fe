@@ -8,6 +8,7 @@ import GoldChartLegend from "./GoldChartLegend";
 
 import {
   DEFAULT_VISIBILITY,
+  ForecastHistoryResponse,
   type ChartVisibility,
   type ForecastResponse,
   type SeriesKey,
@@ -29,12 +30,18 @@ function resetZoom() {
 
 export default function GoldChart() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
+  const [forecastHistory, setForecastHistory] =
+    useState<ForecastHistoryResponse | null>(null);
+
   const [visibility, setVisibility] =
     useState<ChartVisibility>(DEFAULT_VISIBILITY);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // Load the 7-day forecast
   useEffect(() => {
     async function loadData() {
       try {
@@ -57,6 +64,33 @@ export default function GoldChart() {
     }
 
     loadData();
+  }, []);
+
+  // Load historical prices and saved forecasts
+  useEffect(() => {
+    async function loadForecastHistory() {
+      try {
+        const response = await fetch(`${API_URL}/ml/forecasts/history`);
+
+        if (!response.ok) {
+          throw new Error("Unable to load forecast history.");
+        }
+
+        const data: ForecastHistoryResponse = await response.json();
+
+        setForecastHistory(data);
+
+        console.log("Forecast history:", data);
+        console.log("Actual prices:", data.prices.length);
+        console.log("Historical forecasts:", data.forecasts.length);
+      } catch (err) {
+        setHistoryError(
+          err instanceof Error ? err.message : "An unexpected error occurred.",
+        );
+      }
+    }
+
+    loadForecastHistory();
   }, []);
 
   function toggleLine(key: SeriesKey) {
@@ -90,7 +124,24 @@ export default function GoldChart() {
 
       <GoldChartLegend visibility={visibility} onToggle={toggleLine} />
 
-      <GoldPriceChart forecast={forecast} visibility={visibility} />
+      <GoldPriceChart
+        forecast={forecast}
+        forecastHistory={forecastHistory}
+        visibility={visibility}
+      />
+
+      {historyError && (
+        <p className="mt-3 text-sm text-red-400">
+          Historical data: {historyError}
+        </p>
+      )}
+
+      {forecastHistory && (
+        <p className="mt-3 text-xs text-zinc-500">
+          Actual records: {forecastHistory.total_price_records} · Historical
+          forecast records: {forecastHistory.total_forecast_records}
+        </p>
+      )}
 
       <p className="mt-3 text-xs text-zinc-500">
         Experimental forecasts. ML predictions have not yet been validated as
