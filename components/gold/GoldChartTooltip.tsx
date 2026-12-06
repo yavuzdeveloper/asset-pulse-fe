@@ -7,11 +7,11 @@ type TooltipValue = {
 };
 
 type GoldChartTooltipProps = {
-  visible: boolean;
-  date: string;
-  values: TooltipValue[];
-  x: number;
-  y: number;
+  readonly visible: boolean;
+  readonly date: string;
+  readonly values: readonly TooltipValue[];
+  readonly x: number;
+  readonly y: number;
 };
 
 export default function GoldChartTooltip({
@@ -32,7 +32,13 @@ export default function GoldChartTooltip({
       }}
     >
       <p className="mb-2 border-b border-zinc-800 pb-2 text-xs text-zinc-400">
-        {date}
+        {new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })}
       </p>
 
       <div className="space-y-2">

@@ -8,7 +8,7 @@ import GoldChartLegend from "./GoldChartLegend";
 
 import {
   DEFAULT_VISIBILITY,
-  ForecastHistoryResponse,
+  type ForecastHistoryResponse,
   type ChartVisibility,
   type ForecastResponse,
   type SeriesKey,
@@ -63,7 +63,7 @@ export default function GoldChart() {
       }
     }
 
-    loadData();
+    void loadData();
   }, []);
 
   // Load historical prices and saved forecasts
@@ -90,7 +90,7 @@ export default function GoldChart() {
       }
     }
 
-    loadForecastHistory();
+    void loadForecastHistory();
   }, []);
 
   function toggleLine(key: SeriesKey) {
@@ -103,6 +103,22 @@ export default function GoldChart() {
   if (loading) return <p>Loading gold chart...</p>;
   if (error) return <p>{error}</p>;
   if (!forecast) return <p>No chart data available.</p>;
+
+  const availableSeries: SeriesKey[] = [
+    ...(forecast.historical?.length ? ["actual"] : []),
+    ...(forecast.forecasts.some(day => day.naive?.close != null)
+      ? ["naive"]
+      : []),
+    ...(forecast.forecasts.some(day => day.random_forest?.close != null)
+      ? ["randomForest"]
+      : []),
+    ...(forecast.forecasts.some(day => day.xgboost?.close != null)
+      ? ["xgboost"]
+      : []),
+    ...(forecastHistory?.historical_forecasts?.length
+      ? ["historicalForecast"]
+      : []),
+  ];
 
   return (
     <section className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-5 shadow-sm">
@@ -122,7 +138,11 @@ export default function GoldChart() {
         onReset={resetZoom}
       />
 
-      <GoldChartLegend visibility={visibility} onToggle={toggleLine} />
+      <GoldChartLegend
+        visibility={visibility}
+        availableSeries={availableSeries}
+        onToggle={toggleLine}
+      />
 
       <GoldPriceChart
         forecast={forecast}

@@ -190,13 +190,16 @@ export default function GoldPriceChart({
     const nowPrimitive = lastPoint
       ? new VerticalLinePrimitive(
           lastPoint.date as Time,
-          new Date(`${lastPoint.date}T00:00:00`)
-            .toLocaleDateString("en-GB", {
+          `${new Date(`${lastPoint.date}T00:00:00`).toLocaleDateString(
+            "en-GB",
+            {
               day: "2-digit",
               month: "short",
+              year: "numeric",
+              weekday: "long",
               timeZone: "UTC",
-            })
-            .toUpperCase(),
+            },
+          )}`,
         )
       : null;
 
