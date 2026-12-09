@@ -106,3 +106,23 @@ export const DEFAULT_VISIBILITY: ChartVisibility = {
   xgboost: true,
   historicalForecast: true,
 };
+
+export type Props = {
+  forecast: ForecastResponse;
+  forecastHistory: ForecastHistoryResponse | null;
+  visibility: ChartVisibility;
+};
+
+export type TooltipValue = {
+  series: string;
+  price: number | null;
+  color: string;
+};
+
+export type TooltipState = {
+  visible: boolean;
+  date: string;
+  values: TooltipValue[];
+  x: number;
+  y: number;
+};

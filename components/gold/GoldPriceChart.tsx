@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  createChart,
-  ColorType,
   LineSeries,
   type IChartApi,
   type ISeriesApi,
@@ -11,108 +9,23 @@ import {
   type MouseEventParams,
 } from "lightweight-charts";
 
-import GoldChartTooltip from "./GoldChartTooltip";
-
-import type {
-  ForecastResponse,
+import {
+  alignForecastToActual,
+  createActualData,
+  createForecastData,
+  createHistoricalForecastData,
+  createTransitionData,
+  createGoldChart,
+  SERIES_NAMES,
+} from "./goldChart.utils";
+import {
   ChartVisibility,
-  ForecastHistoryResponse,
+  Props,
+  TooltipState,
+  TooltipValue,
 } from "./goldChart.types";
 import { VerticalLinePrimitive } from "./VerticalLinePrimitive";
-
-type Props = {
-  forecast: ForecastResponse;
-  forecastHistory: ForecastHistoryResponse | null;
-  visibility: ChartVisibility;
-};
-
-type TooltipValue = {
-  series: string;
-  price: number | null;
-  color: string;
-};
-
-type TooltipState = {
-  visible: boolean;
-  date: string;
-  values: TooltipValue[];
-  x: number;
-  y: number;
-};
-
-const SERIES_NAMES: Record<string, string> = {
-  actual: "Actual Close",
-  naive: "Naive (Last Close)",
-  randomForest: "Random Forest",
-  linearRegression: "Linear Regression",
-  xgboost: "XGBoost",
-  historicalForecast: "Saved XGBoost Forecasts",
-};
-
-const createGoldChart = (container: HTMLDivElement) =>
-  createChart(container, {
-    width: container.clientWidth,
-    height: 440,
-
-    layout: {
-      background: {
-        type: ColorType.Solid,
-        color: "#18181b",
-      },
-      textColor: "#a1a1aa",
-      attributionLogo: false,
-    },
-
-    grid: {
-      vertLines: { color: "#27272a" },
-      horzLines: { color: "#27272a" },
-    },
-
-    rightPriceScale: {
-      borderColor: "#3f3f46",
-      autoScale: true,
-    },
-
-    timeScale: {
-      borderColor: "#3f3f46",
-      timeVisible: true,
-      rightOffset: 2,
-      fixLeftEdge: false,
-      fixRightEdge: false,
-      lockVisibleTimeRangeOnResize: true,
-      rightBarStaysOnScroll: true,
-    },
-
-    crosshair: {
-      mode: 1,
-      vertLine: {
-        color: "#71717a",
-        width: 1,
-        style: 2,
-        labelBackgroundColor: "#3f3f46",
-      },
-      horzLine: {
-        color: "#71717a",
-        width: 1,
-        style: 2,
-        labelBackgroundColor: "#3f3f46",
-      },
-    },
-
-    handleScroll: {
-      mouseWheel: true,
-      pressedMouseMove: true,
-      horzTouchDrag: true,
-      vertTouchDrag: false,
-    },
-
-    handleScale: {
-      mouseWheel: true,
-      pinch: true,
-      axisPressedMouseMove: true,
-      axisDoubleClickReset: true,
-    },
-  });
+import GoldChartTooltip from "./GoldChartTooltip";
 
 export default function GoldPriceChart({
   forecast,
@@ -178,6 +91,7 @@ export default function GoldPriceChart({
     );
 
     const actualSeries = createLine("actual", "#16a34a", 2);
+
     const actualTransitionSeries = chart.addSeries(LineSeries, {
       color: "#4ade80",
       lineWidth: 2,
@@ -199,47 +113,30 @@ export default function GoldPriceChart({
     transitionSeriesRef.current.actual = actualTransitionSeries;
     transitionSeriesRef.current.historicalForecast =
       historicalForecastTransitionSeries;
+
     const naiveSeries = createLine("naive", "#3b82f6", 2, 2);
     const rfSeries = createLine("randomForest", "#f59e0b", 3);
     const lrSeries = createLine("linearRegression", "#a78bfa", 2);
     const xgbSeries = createLine("xgboost", "#ef4444", 3);
 
-    // Use the same actual price source for both the historical
-    // price series and the forecast starting point.
+    // Prepare actual price data.
     const actualPrices = forecastHistory?.prices?.length
       ? forecastHistory.prices
       : forecast.historical;
 
-    const lastActualPoint = actualPrices[actualPrices.length - 1];
-
-    const actualData = actualPrices.map(point => ({
-      time: point.date as Time,
-      value: point.close,
-    }));
+    const actualData = createActualData(actualPrices);
 
     actualSeries.setData(actualData);
 
-    const today = new Date().toISOString().slice(0, 10);
+    // Create current date marker and actual transition.
+    const today = new Date().toISOString().slice(0, 10) as Time;
 
-    if (actualData.length > 0) {
-      const lastActual = actualData[actualData.length - 1];
-
-      if (lastActual.time < (today as Time)) {
-        actualTransitionSeries.setData([
-          {
-            time: lastActual.time,
-            value: lastActual.value,
-          },
-          {
-            time: today as Time,
-            value: lastActual.value,
-          },
-        ]);
-      }
-    }
+    actualTransitionSeries.setData(
+      createTransitionData(actualData.at(-1), today),
+    );
 
     const nowPrimitive = new VerticalLinePrimitive(
-      today as Time,
+      today,
       new Date(`${today}T00:00:00`).toLocaleDateString("en-GB", {
         day: "2-digit",
         month: "short",
@@ -249,80 +146,47 @@ export default function GoldPriceChart({
       }),
     );
 
-    if (nowPrimitive) {
-      actualSeries.attachPrimitive(nowPrimitive);
-    }
+    actualSeries.attachPrimitive(nowPrimitive);
 
+    // Prepare and align future forecasts.
     const forecastPoints = forecast.forecasts.filter(day => day.date !== null);
 
-    const naiveData = forecastPoints.map(day => ({
-      time: day.date as Time,
-      value: day.naive.close,
-    }));
+    const { naive, randomForest, xgboost } = createForecastData(
+      forecast.forecasts,
+    );
 
-    const rfData = forecastPoints
-      .filter(day => day.random_forest !== null)
-      .map(day => ({
-        time: day.date as Time,
-        value: day.random_forest!.close,
-      }));
+    const actualClose = actualData.at(-1)?.value;
 
-    const xgbData = forecastPoints
-      .filter(day => day.xgboost.close !== undefined)
-      .map(day => ({
-        time: day.date as Time,
-        value: day.xgboost.close!,
-      }));
+    naiveSeries.setData(
+      actualClose !== undefined
+        ? alignForecastToActual(naive, actualClose)
+        : naive,
+    );
 
-    const historicalForecastData = (forecastHistory?.historical_forecasts ?? [])
-      .filter(point => point.target_metric === "close")
-      .sort((a, b) => a.target_date.localeCompare(b.target_date))
-      .map(point => ({
-        time: point.target_date as Time,
-        value: point.predicted_value,
-      }));
+    rfSeries.setData(
+      actualClose !== undefined
+        ? alignForecastToActual(randomForest, actualClose)
+        : randomForest,
+    );
 
-    console.log("Current forecast response:::", forecast);
-    console.log("Actual prices:::", actualPrices);
-    console.log("Last actual point:::", lastActualPoint);
-    console.log("Future forecast points:::", forecastPoints);
+    xgbSeries.setData(
+      actualClose !== undefined
+        ? alignForecastToActual(xgboost, actualClose)
+        : xgboost,
+    );
 
-    console.log("Forecast history response::", forecastHistory);
-
-    naiveSeries.setData(naiveData);
-    rfSeries.setData(rfData);
     lrSeries.setData([]);
-    xgbSeries.setData(xgbData);
+
+    // Prepare historical saved forecasts.
+    const historicalForecastData = createHistoricalForecastData(
+      forecastHistory?.historical_forecasts ?? [],
+    );
 
     historicalForecastSeries.setData(historicalForecastData);
-    if (historicalForecastData.length > 0) {
-      const lastHistoricalForecast =
-        historicalForecastData[historicalForecastData.length - 1];
 
-      if (lastHistoricalForecast.time < (today as Time)) {
-        historicalForecastTransitionSeries.setData([
-          {
-            time: lastHistoricalForecast.time,
-            value: lastHistoricalForecast.value,
-          },
-          {
-            time: today as Time,
-            value: lastHistoricalForecast.value,
-          },
-        ]);
-      }
-    }
-
-    // console.log("Forecast history response::", forecastHistory);
-    // console.log("Historical forecast chart data::", historicalForecastData);
-    // console.log("Historical forecast count::", historicalForecastData.length);
-
-    console.log({
-      forecastLastDate: forecast.last_date,
-      forecastHistoricalLast: forecast.historical.at(-1),
-      actualPricesLast: actualPrices.at(-1),
-      futureForecasts: forecast.forecasts.map(x => x.date),
-    });
+    historicalForecastTransitionSeries.setData(
+      createTransitionData(historicalForecastData.at(-1), today),
+    );
 
     // Tooltip interaction.
     const handleCrosshairMove = (param: MouseEventParams<Time>) => {
@@ -415,7 +279,7 @@ export default function GoldPriceChart({
 
     resizeObserver.observe(container);
 
-    // Forecast Focus.
+    // Chart navigation.
     const showForecastFocus = () => {
       const history = forecast.historical.slice(-7);
       const last = forecastPoints[forecastPoints.length - 1];
@@ -428,12 +292,10 @@ export default function GoldPriceChart({
       }
     };
 
-    // Show All.
     const showAll = () => {
       chart.timeScale().fitContent();
     };
 
-    // Reset Zoom.
     const resetZoom = () => {
       showForecastFocus();
 
@@ -442,11 +304,10 @@ export default function GoldPriceChart({
       });
     };
 
-    // Initial view: same position as Reset Zoom.
+    // Initial view.
     resetZoom();
 
     window.addEventListener("gold-chart-forecast-focus", showForecastFocus);
-
     window.addEventListener("gold-chart-show-all", showAll);
     window.addEventListener("gold-chart-reset-zoom", resetZoom);
 
@@ -455,21 +316,19 @@ export default function GoldPriceChart({
         "gold-chart-forecast-focus",
         showForecastFocus,
       );
-
       window.removeEventListener("gold-chart-show-all", showAll);
-
       window.removeEventListener("gold-chart-reset-zoom", resetZoom);
 
       chart.unsubscribeCrosshairMove(handleCrosshairMove);
 
       resizeObserver.disconnect();
-      if (nowPrimitive) {
-        actualSeries.detachPrimitive(nowPrimitive);
-      }
+      actualSeries.detachPrimitive(nowPrimitive);
+
       chart.remove();
 
       chartRef.current = null;
       seriesRef.current = {};
+
       transitionSeriesRef.current = {
         actual: null,
         historicalForecast: null,
@@ -481,6 +340,7 @@ export default function GoldPriceChart({
   useEffect(() => {
     Object.entries(visibility).forEach(([key, visible]) => {
       const series = seriesRef.current[key as keyof ChartVisibility];
+
       series?.applyOptions({ visible });
     });
 
