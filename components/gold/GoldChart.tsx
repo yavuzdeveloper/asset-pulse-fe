@@ -157,11 +157,29 @@ export default function GoldChart() {
       )}
 
       {forecastHistory && (
-        <p className="mt-3 text-xs text-zinc-500">
-          Actual records: {forecastHistory.total_price_records} · Historical
-          forecast records: {forecastHistory.total_forecast_records}
-        </p>
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-zinc-800 pt-4">
+          <div>
+            <p className="text-xs text-zinc-500">Historical Price Data</p>
+            <p className="mt-1 text-xl font-semibold text-white">
+              {forecastHistory.total_price_records.toLocaleString("en-US")}
+            </p>
+            <p className="text-xs text-zinc-500">Daily Records</p>
+          </div>
+
+          <div>
+            <p className="text-xs text-zinc-500">Forecast Horizon</p>
+            <p className="mt-1 text-xl font-semibold text-white">
+              7 Trading Days
+            </p>
+            <p className="text-xs text-zinc-500">Future predictions</p>
+          </div>
+        </div>
       )}
+
+      <p className="mt-3 text-xs text-zinc-500">
+        Forecasts are experimental and should not be considered financial
+        advice.
+      </p>
 
       <p className="mt-3 text-xs text-zinc-500">
         Experimental forecasts. ML predictions have not yet been validated as

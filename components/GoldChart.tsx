@@ -70,7 +70,6 @@ type ChartRange = {
   endIndex: number;
 };
 
-
 export default function GoldChart() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [loading, setLoading] = useState(true);

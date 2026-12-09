@@ -134,10 +134,12 @@ export default function Home() {
           <section className="mb-8">
             <GoldChart />
           </section>
+          <section className="mb-8">
+            <ForecastCard />
+          </section>
 
           <section className="mb-8 grid gap-6 xl:grid-cols-2">
             <PriceChart prices={goldHistory} loading={loading} />
-            <ForecastCard />
           </section>
 
           <PriceHistoryTable prices={goldHistory} loading={loading} />
