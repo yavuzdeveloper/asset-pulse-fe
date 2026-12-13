@@ -54,6 +54,31 @@ export default function GoldChart() {
         const data: ForecastResponse = await response.json();
 
         setForecast(data);
+
+        console.log("=== LAST 7 DAYS (PAST) ===");
+
+        console.table(
+          [...(data.historical ?? [])]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .slice(-7)
+            .map(item => ({
+              date: item.date,
+              close: item.close,
+            })),
+        );
+
+        console.log("=== NEXT 7 DAYS (FUTURE) ===");
+
+        console.table(
+          [...data.forecasts]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(day => ({
+              date: day.date,
+              naive: day.naive?.close,
+              randomForest: day.random_forest?.close,
+              xgboost: day.xgboost?.close,
+            })),
+        );
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "An unexpected error occurred.",
@@ -66,7 +91,7 @@ export default function GoldChart() {
     void loadData();
   }, []);
 
-  // Load historical prices and saved forecasts
+  // Historical prices and saved forecasts
   useEffect(() => {
     async function loadForecastHistory() {
       try {
@@ -79,10 +104,6 @@ export default function GoldChart() {
         const data: ForecastHistoryResponse = await response.json();
 
         setForecastHistory(data);
-
-        console.log("Forecast history:", data);
-        console.log("Actual prices:", data.prices.length);
-        console.log("Historical forecasts:", data.forecasts.length);
       } catch (err) {
         setHistoryError(
           err instanceof Error ? err.message : "An unexpected error occurred.",
@@ -104,7 +125,7 @@ export default function GoldChart() {
   if (error) return <p>{error}</p>;
   if (!forecast) return <p>No chart data available.</p>;
 
-  const availableSeries: SeriesKey[] = [
+  const availableSeries = [
     ...(forecast.historical?.length ? ["actual"] : []),
     ...(forecast.forecasts.some(day => day.naive?.close != null)
       ? ["naive"]

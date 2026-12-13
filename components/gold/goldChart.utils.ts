@@ -107,6 +107,24 @@ export const createGoldChart = (container: HTMLDivElement) =>
       textColor: "#a1a1aa",
       attributionLogo: false,
     },
+    localization: {
+      timeFormatter: (time: Time) => {
+        const date =
+          typeof time === "number"
+            ? new Date(time * 1000)
+            : typeof time === "string"
+              ? new Date(`${time}T00:00:00Z`)
+              : new Date(Date.UTC(time.year, time.month - 1, time.day));
+
+        return date.toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+      },
+    },
     grid: {
       vertLines: { color: "#27272a" },
       horzLines: { color: "#27272a" },
@@ -117,7 +135,7 @@ export const createGoldChart = (container: HTMLDivElement) =>
     },
     timeScale: {
       borderColor: "#3f3f46",
-      timeVisible: true,
+      timeVisible: false,
       rightOffset: 2,
       fixLeftEdge: false,
       fixRightEdge: false,

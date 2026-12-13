@@ -37,6 +37,13 @@ type ForecastResponse = {
   warning: string;
 };
 
+type ForecastItem = {
+  name: string;
+  value: number;
+  change: number;
+  color: string;
+};
+
 export default function ForecastCard() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,11 +56,13 @@ export default function ForecastCard() {
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     async function fetchForecast() {
       try {
-        const response = await fetch(`${API_URL}/ml/forecast`);
+        const response = await fetch(`${API_URL}/ml/forecast`, {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error("Could not load forecast.");
@@ -61,31 +70,29 @@ export default function ForecastCard() {
 
         const data: ForecastResponse = await response.json();
 
-        if (!cancelled) {
-          setForecast(data);
-          setError(null);
-        }
+        setForecast(data);
+        setError(null);
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Something went wrong.",
-          );
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
         }
+
+        setError(err instanceof Error ? err.message : "Something went wrong.");
       } finally {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     }
 
-    fetchForecast();
+    void fetchForecast();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, []);
 
-  const forecastItems = forecast
+  const forecastItems: ForecastItem[] = forecast
     ? [
         {
           name: "Predicted High",
@@ -108,6 +115,78 @@ export default function ForecastCard() {
       ]
     : [];
 
+  const renderLoading = () => (
+    <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+      <p className="text-sm text-zinc-400">Loading forecasts...</p>
+    </div>
+  );
+
+  const renderError = () => (
+    <div className="mt-8 rounded-xl border border-red-500/30 bg-red-500/10 p-5">
+      <h4 className="font-semibold text-red-300">Forecast unavailable</h4>
+      <p className="mt-2 text-sm text-red-200">{error}</p>
+    </div>
+  );
+
+  const renderForecast = () => {
+    if (!forecast) return null;
+
+    return (
+      <>
+        <div className="mt-8 flex items-center justify-between">
+          <div>
+            <p className="text-sm text-zinc-400">Next trading day · Gold</p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Data date: {forecast.last_date}
+            </p>
+          </div>
+
+          <span className="rounded-lg bg-amber-500/10 px-3 py-1 text-xs text-amber-300">
+            Experimental
+          </span>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <p className="text-xs text-zinc-500">Last closing price</p>
+          <p className="mt-1 text-2xl font-bold text-white">
+            {formatPrice(forecast.last_close)}
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {forecastItems.map(item => (
+            <div
+              key={item.name}
+              className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
+            >
+              <p className="text-xs text-zinc-500">{item.name}</p>
+
+              <p className="mt-2 text-xl font-bold text-white">
+                {formatPrice(item.value)}
+              </p>
+
+              <p className={`mt-2 text-sm font-medium ${item.color}`}>
+                {item.change >= 0 ? "+" : ""}
+                {item.change.toFixed(2)}%
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 rounded-lg bg-zinc-800/70 px-3 py-2 text-xs text-zinc-400">
+          Model: {forecast.model} · Horizon: Next trading day
+        </div>
+      </>
+    );
+  };
+
+  const renderContent = () => {
+    if (loading) return renderLoading();
+    if (error) return renderError();
+
+    return renderForecast();
+  };
+
   return (
     <div
       id="forecast"
@@ -115,66 +194,13 @@ export default function ForecastCard() {
     >
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">AI Forecast</h3>
+
         <span className="rounded-lg bg-violet-500/10 px-3 py-1 text-xs text-violet-300">
           XGBoost
         </span>
       </div>
 
-      {loading ? (
-        <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-          <p className="text-sm text-zinc-400">Loading forecasts...</p>
-        </div>
-      ) : error ? (
-        <div className="mt-8 rounded-xl border border-red-500/30 bg-red-500/10 p-5">
-          <h4 className="font-semibold text-red-300">Forecast unavailable</h4>
-          <p className="mt-2 text-sm text-red-200">{error}</p>
-        </div>
-      ) : forecast ? (
-        <>
-          <div className="mt-8 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-zinc-400">Next trading day · Gold</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                Data date: {forecast.last_date}
-              </p>
-            </div>
-            <span className="rounded-lg bg-amber-500/10 px-3 py-1 text-xs text-amber-300">
-              Experimental
-            </span>
-          </div>
-
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <p className="text-xs text-zinc-500">Last closing price</p>
-            <p className="mt-1 text-2xl font-bold text-white">
-              {formatPrice(forecast.last_close)}
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {forecastItems.map(item => (
-              <div
-                key={item.name}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
-              >
-                <p className="text-xs text-zinc-500">{item.name}</p>
-
-                <p className="mt-2 text-xl font-bold text-white">
-                  {formatPrice(item.value)}
-                </p>
-
-                <p className={`mt-2 text-sm font-medium ${item.color}`}>
-                  {item.change >= 0 ? "+" : ""}
-                  {item.change.toFixed(2)}%
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 rounded-lg bg-zinc-800/70 px-3 py-2 text-xs text-zinc-400">
-            Model: {forecast.model} · Horizon: Next trading day
-          </div>
-        </>
-      ) : null}
+      {renderContent()}
 
       <p className="mt-5 text-xs leading-5 text-zinc-500">
         {forecast?.warning ??
