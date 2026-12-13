@@ -135,21 +135,23 @@ export default function GoldPriceChart({
       createTransitionData(actualData.at(-1), today),
     );
 
-    const nowPrimitive = new VerticalLinePrimitive(
-      today,
-      new Date(`${today}T00:00:00`).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        weekday: "long",
-        timeZone: "UTC",
-      }),
-    );
+    const nowPrimitive = new VerticalLinePrimitive(today, "Today", "right");
 
     actualSeries.attachPrimitive(nowPrimitive);
 
     // Prepare and align future forecasts.
     const forecastPoints = forecast.forecasts.filter(day => day.date !== null);
+
+    // Create forecast start marker.
+    const forecastStartDate = forecastPoints[0]?.date;
+
+    const forecastStartPrimitive = forecastStartDate
+      ? new VerticalLinePrimitive(forecastStartDate as Time, "Forecast", "left")
+      : null;
+
+    if (forecastStartPrimitive) {
+      actualSeries.attachPrimitive(forecastStartPrimitive);
+    }
 
     const { naive, randomForest, xgboost } = createForecastData(
       forecast.forecasts,
@@ -322,7 +324,12 @@ export default function GoldPriceChart({
       chart.unsubscribeCrosshairMove(handleCrosshairMove);
 
       resizeObserver.disconnect();
+
       actualSeries.detachPrimitive(nowPrimitive);
+
+      if (forecastStartPrimitive) {
+        actualSeries.detachPrimitive(forecastStartPrimitive);
+      }
 
       chart.remove();
 
