@@ -13,6 +13,11 @@ import {
   type ForecastResponse,
   type SeriesKey,
 } from "./goldChart.types";
+import {
+  GoldChartEmpty,
+  GoldChartError,
+  GoldChartLoading,
+} from "./GoldChartStates";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -121,9 +126,9 @@ export default function GoldChart() {
     }));
   }
 
-  if (loading) return <p>Loading gold chart...</p>;
-  if (error) return <p>{error}</p>;
-  if (!forecast) return <p>No chart data available.</p>;
+  if (loading) return <GoldChartLoading />;
+  if (error) return <GoldChartError message={error} />;
+  if (!forecast) return <GoldChartEmpty />;
 
   const availableSeries = [
     ...(forecast.historical?.length ? ["actual"] : []),
