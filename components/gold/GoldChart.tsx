@@ -13,6 +13,7 @@ import {
   type ForecastResponse,
   type SeriesKey,
 } from "./goldChart.types";
+
 import {
   GoldChartEmpty,
   GoldChartError,
@@ -20,6 +21,7 @@ import {
 } from "./GoldChartStates";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const REFRESH_INTERVAL = 60 * 60 * 1000;
 
 function showForecastFocus() {
   window.dispatchEvent(new Event("gold-chart-forecast-focus"));
@@ -46,11 +48,15 @@ export default function GoldChart() {
 
   const [historyError, setHistoryError] = useState<string | null>(null);
 
-  // Load the 7-day forecast
+  // Load and periodically refresh the 7-day forecast
   useEffect(() => {
+    let isMounted = true;
+
     async function loadData() {
       try {
-        const response = await fetch(`${API_URL}/ml/forecast/7-days`);
+        const response = await fetch(`${API_URL}/ml/forecast/7-days`, {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           throw new Error("Unable to load 7-day forecast data.");
@@ -58,7 +64,10 @@ export default function GoldChart() {
 
         const data: ForecastResponse = await response.json();
 
+        if (!isMounted) return;
+
         setForecast(data);
+        setError("");
 
         console.log("=== LAST 7 DAYS (PAST) ===");
 
@@ -85,22 +94,39 @@ export default function GoldChart() {
             })),
         );
       } catch (err) {
+        if (!isMounted) return;
+
         setError(
           err instanceof Error ? err.message : "An unexpected error occurred.",
         );
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     }
 
     void loadData();
+
+    const intervalId = window.setInterval(() => {
+      void loadData();
+    }, REFRESH_INTERVAL);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
-  // Historical prices and saved forecasts
+  // Load and periodically refresh historical prices and saved forecasts
   useEffect(() => {
+    let isMounted = true;
+
     async function loadForecastHistory() {
       try {
-        const response = await fetch(`${API_URL}/ml/forecasts/history`);
+        const response = await fetch(`${API_URL}/ml/forecasts/history`, {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           throw new Error("Unable to load forecast history.");
@@ -108,8 +134,13 @@ export default function GoldChart() {
 
         const data: ForecastHistoryResponse = await response.json();
 
+        if (!isMounted) return;
+
         setForecastHistory(data);
+        setHistoryError(null);
       } catch (err) {
+        if (!isMounted) return;
+
         setHistoryError(
           err instanceof Error ? err.message : "An unexpected error occurred.",
         );
@@ -117,6 +148,15 @@ export default function GoldChart() {
     }
 
     void loadForecastHistory();
+
+    const intervalId = window.setInterval(() => {
+      void loadForecastHistory();
+    }, REFRESH_INTERVAL);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   function toggleLine(key: SeriesKey) {
