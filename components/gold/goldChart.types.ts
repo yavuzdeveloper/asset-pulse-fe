@@ -85,16 +85,33 @@ export type ChartRange = {
   to: string;
 };
 
+export const SERIES_COLORS = {
+  actual: "#FACC15", // Gold
+  naive: "#9CA3AF", // Slate gray
+  randomForest: "#A78BFA", // Violet
+  linearRegression: "#F97316", // Orange
+  xgboost: "#2563EB", // Royal blue
+  historicalForecast: "#2563EB", // Same XGBoost blue
+} as const;
+
 export const SERIES: ChartSeries[] = [
-  { key: "actual", label: "Actual Close", color: "#16a34a" },
-  { key: "naive", label: "Naive (Last Close)", color: "#3b82f6" },
-  { key: "randomForest", label: "Random Forest", color: "#f59e0b" },
-  { key: "linearRegression", label: "Linear Regression", color: "#a78bfa" },
-  { key: "xgboost", label: "XGBoost", color: "#ef4444" },
+  { key: "actual", label: "Actual Close", color: SERIES_COLORS.actual },
+  { key: "naive", label: "Naive (Last Close)", color: SERIES_COLORS.naive },
+  {
+    key: "randomForest",
+    label: "Random Forest",
+    color: SERIES_COLORS.randomForest,
+  },
+  {
+    key: "linearRegression",
+    label: "Linear Regression",
+    color: SERIES_COLORS.linearRegression,
+  },
+  { key: "xgboost", label: "XGBoost", color: SERIES_COLORS.xgboost },
   {
     key: "historicalForecast",
     label: "Saved XGBoost Forecasts",
-    color: "#06b6d4",
+    color: SERIES_COLORS.historicalForecast,
   },
 ];
 

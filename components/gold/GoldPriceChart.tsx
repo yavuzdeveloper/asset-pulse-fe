@@ -18,12 +18,15 @@ import {
   createGoldChart,
   SERIES_NAMES,
 } from "./goldChart.utils";
+
 import {
   ChartVisibility,
   Props,
   TooltipState,
   TooltipValue,
+  SERIES_COLORS,
 } from "./goldChart.types";
+
 import { VerticalLinePrimitive } from "./VerticalLinePrimitive";
 import GoldChartTooltip from "./GoldChartTooltip";
 
@@ -83,28 +86,30 @@ export default function GoldPriceChart({
       return series;
     };
 
+    // Create main series. All forecast lines use solid styles.
     const historicalForecastSeries = createLine(
       "historicalForecast",
-      "#06b6d4",
-      2,
-      2,
+      SERIES_COLORS.historicalForecast,
+      3,
+      0,
     );
 
-    const actualSeries = createLine("actual", "#16a34a", 2);
+    const actualSeries = createLine("actual", SERIES_COLORS.actual, 2, 0);
 
+    // Solid transition lines.
     const actualTransitionSeries = chart.addSeries(LineSeries, {
-      color: "#4ade80",
+      color: SERIES_COLORS.actual,
       lineWidth: 2,
-      lineStyle: 2,
+      lineStyle: 0,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
 
     const historicalForecastTransitionSeries = chart.addSeries(LineSeries, {
-      color: "#22d3ee",
-      lineWidth: 2,
-      lineStyle: 2,
+      color: SERIES_COLORS.historicalForecast,
+      lineWidth: 3,
+      lineStyle: 0,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
@@ -114,19 +119,63 @@ export default function GoldPriceChart({
     transitionSeriesRef.current.historicalForecast =
       historicalForecastTransitionSeries;
 
-    const naiveSeries = createLine("naive", "#3b82f6", 2, 2);
-    const rfSeries = createLine("randomForest", "#f59e0b", 3);
-    const lrSeries = createLine("linearRegression", "#a78bfa", 2);
-    const xgbSeries = createLine("xgboost", "#ef4444", 3);
+    const naiveSeries = createLine("naive", SERIES_COLORS.naive, 2, 0);
+
+    const rfSeries = createLine(
+      "randomForest",
+      SERIES_COLORS.randomForest,
+      3,
+      0,
+    );
+
+    const lrSeries = createLine(
+      "linearRegression",
+      SERIES_COLORS.linearRegression,
+      2,
+      0,
+    );
+
+    const xgbSeries = createLine("xgboost", SERIES_COLORS.xgboost, 3, 0);
 
     // Prepare actual price data.
     const actualPrices = forecastHistory?.prices?.length
       ? forecastHistory.prices
       : forecast.historical;
 
-    const actualData = createActualData(actualPrices);
+    const actualData = createActualData(actualPrices).sort((a, b) =>
+      String(a.time).localeCompare(String(b.time)),
+    );
 
     actualSeries.setData(actualData);
+
+    // Calculate actual average from the latest 7 actual prices.
+    const lastSevenActual = actualData.slice(-7);
+
+    let actualAverageSeries: ISeriesApi<"Line"> | null = null;
+
+    if (lastSevenActual.length > 0) {
+      const actualAverage =
+        lastSevenActual.reduce((sum, point) => sum + point.value, 0) /
+        lastSevenActual.length;
+
+      // Only average lines are dashed.
+      actualAverageSeries = chart.addSeries(LineSeries, {
+        color: SERIES_COLORS.actual,
+        lineWidth: 2,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+        title: "Actual Average (7 Days)",
+      });
+
+      actualAverageSeries.setData(
+        lastSevenActual.map(point => ({
+          time: point.time,
+          value: actualAverage,
+        })),
+      );
+    }
 
     // Create current date marker and actual transition.
     const today = new Date().toISOString().slice(0, 10) as Time;
@@ -142,7 +191,6 @@ export default function GoldPriceChart({
     // Prepare and align future forecasts.
     const forecastPoints = forecast.forecasts.filter(day => day.date !== null);
 
-    // Create forecast start marker.
     const forecastStartDate = forecastPoints[0]?.date;
 
     const forecastStartPrimitive = forecastStartDate
@@ -177,18 +225,65 @@ export default function GoldPriceChart({
         : xgboost,
     );
 
+    // Linear Regression is currently not available.
     lrSeries.setData([]);
 
-    // Prepare historical saved forecasts.
-    const historicalForecastData = createHistoricalForecastData(
-      forecastHistory?.historical_forecasts ?? [],
-    );
+    // Prepare historical saved XGBoost forecasts.
+    const historicalForecasts = forecastHistory?.historical_forecasts ?? [];
+
+    const historicalForecastData =
+      createHistoricalForecastData(historicalForecasts);
 
     historicalForecastSeries.setData(historicalForecastData);
 
     historicalForecastTransitionSeries.setData(
       createTransitionData(historicalForecastData.at(-1), today),
     );
+
+    // Calculate forecast average from the latest 7 distinct target dates.
+    const dailyForecasts = new Map<string, number[]>();
+
+    historicalForecasts
+      .filter(point => point.target_metric === "close")
+      .forEach(point => {
+        const values = dailyForecasts.get(point.target_date) ?? [];
+        values.push(point.predicted_value);
+        dailyForecasts.set(point.target_date, values);
+      });
+
+    const lastSevenForecasts = [...dailyForecasts.entries()]
+      .map(([date, values]) => ({
+        time: date as Time,
+        value: values.reduce((sum, value) => sum + value, 0) / values.length,
+      }))
+      .sort((a, b) => String(a.time).localeCompare(String(b.time)))
+      .slice(-7);
+
+    let forecastAverageSeries: ISeriesApi<"Line"> | null = null;
+
+    if (lastSevenForecasts.length > 0) {
+      const forecastAverage =
+        lastSevenForecasts.reduce((sum, point) => sum + point.value, 0) /
+        lastSevenForecasts.length;
+
+      // Only average lines are dashed.
+      forecastAverageSeries = chart.addSeries(LineSeries, {
+        color: SERIES_COLORS.historicalForecast,
+        lineWidth: 2,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+        title: "Forecast History Average (7 Days)",
+      });
+
+      forecastAverageSeries.setData(
+        lastSevenForecasts.map(point => ({
+          time: point.time,
+          value: forecastAverage,
+        })),
+      );
+    }
 
     // Tooltip interaction.
     const handleCrosshairMove = (param: MouseEventParams<Time>) => {
@@ -211,32 +306,32 @@ export default function GoldPriceChart({
         {
           key: "actual",
           series: actualSeries,
-          color: "#16a34a",
+          color: SERIES_COLORS.actual,
         },
         {
           key: "naive",
           series: naiveSeries,
-          color: "#3b82f6",
+          color: SERIES_COLORS.naive,
         },
         {
           key: "randomForest",
           series: rfSeries,
-          color: "#f59e0b",
+          color: SERIES_COLORS.randomForest,
         },
         {
           key: "linearRegression",
           series: lrSeries,
-          color: "#a78bfa",
+          color: SERIES_COLORS.linearRegression,
         },
         {
           key: "xgboost",
           series: xgbSeries,
-          color: "#ef4444",
+          color: SERIES_COLORS.xgboost,
         },
         {
           key: "historicalForecast",
           series: historicalForecastSeries,
-          color: "#06b6d4",
+          color: SERIES_COLORS.historicalForecast,
         },
       ] as const;
 
@@ -251,6 +346,32 @@ export default function GoldPriceChart({
             color: item.color,
           };
         });
+
+      // Add actual average to tooltip.
+      if (actualAverageSeries) {
+        const data = param.seriesData.get(actualAverageSeries);
+
+        if (data && "value" in data) {
+          values.push({
+            series: "Actual Average (7 Days)",
+            price: data.value,
+            color: SERIES_COLORS.actual,
+          });
+        }
+      }
+
+      // Add forecast history average to tooltip.
+      if (forecastAverageSeries) {
+        const data = param.seriesData.get(forecastAverageSeries);
+
+        if (data && "value" in data) {
+          values.push({
+            series: "Forecast History Average (7 Days)",
+            price: data.value,
+            color: SERIES_COLORS.historicalForecast,
+          });
+        }
+      }
 
       const date =
         typeof param.time === "string"
@@ -306,7 +427,6 @@ export default function GoldPriceChart({
       });
     };
 
-    // Initial view.
     resetZoom();
 
     window.addEventListener("gold-chart-forecast-focus", showForecastFocus);
