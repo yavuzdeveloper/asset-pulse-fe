@@ -120,6 +120,7 @@ export default function GoldPriceChart({
       historicalForecastTransitionSeries;
 
     const naiveSeries = createLine("naive", SERIES_COLORS.naive, 2, 0);
+    naiveSeries.applyOptions({ visible: visibility.naive });
 
     const rfSeries = createLine(
       "randomForest",
@@ -166,7 +167,6 @@ export default function GoldPriceChart({
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
-        title: "Actual Average (7 Days)",
       });
 
       actualAverageSeries.setData(
@@ -274,7 +274,6 @@ export default function GoldPriceChart({
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
-        title: "Forecast History Average (7 Days)",
       });
 
       forecastAverageSeries.setData(

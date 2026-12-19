@@ -117,7 +117,7 @@ export const SERIES: ChartSeries[] = [
 
 export const DEFAULT_VISIBILITY: ChartVisibility = {
   actual: true,
-  naive: true,
+  naive: false,
   randomForest: true,
   linearRegression: true,
   xgboost: true,
