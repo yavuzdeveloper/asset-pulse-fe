@@ -1,53 +1,191 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const navigationItems = [
+  { href: "#dashboard", label: "Dashboard", icon: "⌂" },
+  { href: "#forecast", label: "7-Day AI Forecast", icon: "◈" },
+  { href: "#analysis", label: "Market Analysis", icon: "⌁" },
+  { href: "#history", label: "Price History", icon: "▤" },
+];
+
 export default function Sidebar() {
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState("#dashboard");
+
+  useEffect(() => {
+    const updateActiveHash = () => {
+      setActiveHash(window.location.hash || "#dashboard");
+    };
+
+    updateActiveHash();
+    window.addEventListener("hashchange", updateActiveHash);
+
+    return () => {
+      window.removeEventListener("hashchange", updateActiveHash);
+    };
+  }, []);
+
+  // Mobile navigation: icons and labels always visible.
+  const mobileNavigation = (
+    <nav className="space-y-1.5">
+      {navigationItems.map(item => (
+        <a
+          key={item.href}
+          href={item.href}
+          onClick={() => {
+            setActiveHash(item.href);
+            setIsMobileOpen(false);
+          }}
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+            activeHash === item.href
+              ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+              : "text-zinc-400 hover:bg-zinc-800/70 hover:text-white"
+          }`}
+        >
+          <span className="w-5 shrink-0 text-center text-lg">{item.icon}</span>
+          <span>{item.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+
+  // Tablet and desktop navigation: labels appear only on desktop.
+  const desktopNavigation = (
+    <nav className="space-y-1.5">
+      {navigationItems.map(item => (
+        <a
+          key={item.href}
+          href={item.href}
+          title={item.label}
+          onClick={() => setActiveHash(item.href)}
+          className={`flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-medium transition lg:justify-start lg:px-3 ${
+            activeHash === item.href
+              ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+              : "text-zinc-400 hover:bg-zinc-800/70 hover:text-white"
+          }`}
+        >
+          <span className="w-5 shrink-0 text-center text-lg">{item.icon}</span>
+          <span className="hidden lg:inline">{item.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-zinc-800 bg-[#0c0c0f] p-6 lg:block">
-      <div className="mb-12">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Asset<span className="text-emerald-400">Pulse</span>
-        </h1>
-        <p className="mt-2 text-xs text-zinc-500">
-          Asset Intelligence Platform
-        </p>
-      </div>
+    <>
+      {/* Mobile menu button */}
+      <button
+        type="button"
+        onClick={() => setIsMobileOpen(true)}
+        aria-label="Open navigation menu"
+        aria-expanded={isMobileOpen}
+        className="fixed left-4 top-4 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-[#0c0c0f] text-xl text-white shadow-lg transition hover:bg-zinc-800 md:hidden"
+      >
+        ☰
+      </button>
 
-      <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-zinc-600">
-        Workspace
-      </p>
+      {/* Mobile backdrop */}
+      {isMobileOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setIsMobileOpen(false)}
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden"
+        />
+      )}
 
-      <nav className="space-y-2">
-        <a
-          href="#dashboard"
-          className="flex items-center gap-3 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-400"
-        >
-          <span>◫</span> Dashboard
-        </a>
-        <a
-          href="#forecast"
-          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
-        >
-          <span>⌁</span> AI Forecast
-        </a>
-        <a
-          href="#analysis"
-          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
-        >
-          <span>◷</span> Market Analysis
-        </a>
-        <a
-          href="#history"
-          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
-        >
-          <span>▤</span> Price History
-        </a>
-      </nav>
+      {/* Mobile sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-zinc-800 bg-[#0c0c0f] px-5 py-7 shadow-2xl transition-transform duration-300 md:hidden ${
+          isMobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="mb-12 flex items-start justify-between px-2">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Asset<span className="text-emerald-400">Pulse</span>
+            </h1>
+            <p className="mt-2 text-xs text-zinc-500">
+              Asset Intelligence Platform
+            </p>
+          </div>
 
-      <div className="mt-16 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-        <p className="text-xs text-zinc-500">Platform status</p>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="text-sm text-zinc-300">API connected</span>
+          <button
+            type="button"
+            onClick={() => setIsMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="rounded-lg px-2 py-1 text-xl text-zinc-400 hover:bg-zinc-800 hover:text-white"
+          >
+            ×
+          </button>
         </div>
-      </div>
-    </aside>
+
+        <p className="mb-4 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-600">
+          Workspace
+        </p>
+
+        {mobileNavigation}
+
+        <div className="mt-10 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-4">
+          <p className="text-xs font-medium text-zinc-400">Platform Status</p>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="text-sm text-zinc-300">API Connected</span>
+          </div>
+        </div>
+
+        <div className="mt-auto border-t border-zinc-800 px-2 pt-5">
+          <p className="text-xs text-zinc-600">AssetPulse v1.0</p>
+        </div>
+      </aside>
+
+      {/* Tablet and desktop sidebar */}
+      <aside className="hidden h-screen w-16 shrink-0 flex-col border-r border-zinc-800/80 bg-[#0c0c0f] px-2 py-7 md:flex lg:w-64 lg:px-5">
+        <div className="mb-12 px-1 lg:px-2">
+          <h1 className="text-center text-xl font-bold tracking-tight lg:text-left lg:text-2xl">
+            <span className="lg:hidden">
+              <span className="text-white">A</span>
+              <span className="text-emerald-400">P</span>
+            </span>
+            <span className="hidden lg:inline">
+              Asset<span className="text-emerald-400">Pulse</span>
+            </span>
+          </h1>
+
+          <p className="mt-2 hidden text-xs tracking-wide text-zinc-500 lg:block">
+            Asset Intelligence Platform
+          </p>
+        </div>
+
+        <p className="mb-4 hidden px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-600 lg:block">
+          Workspace
+        </p>
+
+        {desktopNavigation}
+
+        <div className="mt-auto">
+          <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3 lg:px-3 lg:py-4">
+            <div className="flex items-center justify-center gap-2 lg:justify-start">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+              <span className="hidden text-sm text-zinc-300 lg:inline">
+                API Connected
+              </span>
+            </div>
+
+            <p className="mt-2 hidden text-xs text-zinc-500 lg:block">
+              Platform Status
+            </p>
+          </div>
+
+          <div className="mt-5 hidden border-t border-zinc-800 px-2 pt-5 lg:block">
+            <p className="text-xs text-zinc-600">AssetPulse v1.0</p>
+            <p className="mt-1 text-[11px] text-zinc-700">
+              Asset Intelligence Platform
+            </p>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }

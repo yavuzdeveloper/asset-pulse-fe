@@ -1,8 +1,8 @@
 import { formatUpdatedAt } from "@/lib/format";
 
 type Props = {
-  isStale: boolean;
-  updatedAt?: string | null;
+  readonly isStale: boolean;
+  readonly updatedAt?: string | null;
 };
 
 export default function DashboardHeader({ isStale, updatedAt }: Props) {

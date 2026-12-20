@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { GoldPrice } from "@/types/market";
 
 type Props = {
-  prices: GoldPrice[];
-  loading: boolean;
+  readonly prices: GoldPrice[];
+  readonly loading: boolean;
 };
 
 const PAGE_SIZE = 10;
@@ -25,6 +25,10 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
   }, [prices, searchDate, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredHistory.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setCurrentPage(page => Math.min(page, totalPages));
+  }, [totalPages]);
 
   const paginatedHistory = filteredHistory.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -80,27 +84,41 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
             </tr>
           </thead>
           <tbody>
-            {paginatedHistory.map(item => (
-              <tr
-                key={item.date}
-                className="border-b border-zinc-800/70 transition hover:bg-zinc-900/70"
-              >
-                <td className="px-4 py-4 text-zinc-300">
-                  {formatDate(item.date)}
-                </td>
-                <td className="px-4 py-4 text-right font-medium text-white">
-                  {formatPrice(item.close)}
-                </td>
-                <td className="px-4 py-4 text-right text-emerald-400">
-                  {formatPrice(item.high)}
-                </td>
-                <td className="px-4 py-4 text-right text-red-400">
-                  {formatPrice(item.low)}
-                </td>
-              </tr>
-            ))}
-
-            {!loading && paginatedHistory.length === 0 && (
+            {loading ? (
+              Array.from({ length: PAGE_SIZE }).map((_, index) => (
+                <tr key={index} className="border-b border-zinc-800/70">
+                  {[1, 2, 3, 4].map(cell => (
+                    <td key={cell} className="px-4 py-4">
+                      <div
+                        className={`h-4 animate-pulse rounded bg-zinc-800 ${
+                          cell === 1 ? "w-28" : "ml-auto w-20"
+                        }`}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : paginatedHistory.length > 0 ? (
+              paginatedHistory.map(item => (
+                <tr
+                  key={item.date}
+                  className="border-b border-zinc-800/70 transition hover:bg-zinc-900/70"
+                >
+                  <td className="px-4 py-4 text-zinc-300">
+                    {formatDate(item.date)}
+                  </td>
+                  <td className="px-4 py-4 text-right font-medium text-white">
+                    {formatPrice(item.close)}
+                  </td>
+                  <td className="px-4 py-4 text-right text-emerald-400">
+                    {formatPrice(item.high)}
+                  </td>
+                  <td className="px-4 py-4 text-right text-red-400">
+                    {formatPrice(item.low)}
+                  </td>
+                </tr>
+              ))
+            ) : (
               <tr>
                 <td
                   colSpan={4}

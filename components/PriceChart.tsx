@@ -77,9 +77,13 @@ export default function PriceChart({ prices, loading }: Props) {
           </svg>
         ) : (
           <div className="flex h-64 items-center justify-center text-sm text-zinc-500">
-            {loading
-              ? "Loading historical data..."
-              : "Historical chart data unavailable"}
+            {loading ? (
+              <div className="mt-6 h-64 animate-pulse rounded-xl bg-zinc-800/50" />
+            ) : (
+              <div className="flex h-64 items-center justify-center text-sm text-zinc-500">
+                Historical chart data unavailable
+              </div>
+            )}
           </div>
         )}
       </div>

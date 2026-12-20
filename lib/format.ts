@@ -13,9 +13,22 @@ export const formatDate = (value: string) =>
     year: "numeric",
   });
 
-export const formatUpdatedAt = (value?: string | null) => {
-  if (!value) return "Not available";
+export function formatUpdatedAt(value?: string | null): string {
+  if (!value) return "Update time unavailable";
+
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("en-US");
-};
+
+  if (Number.isNaN(date.getTime())) {
+    return "Update time unavailable";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(date);
+}

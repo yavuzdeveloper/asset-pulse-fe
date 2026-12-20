@@ -116,8 +116,39 @@ export default function ForecastCard() {
     : [];
 
   const renderLoading = () => (
-    <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-      <p className="text-sm text-zinc-400">Loading forecasts...</p>
+    <div className="animate-pulse">
+      {/* Forecast heading */}
+      <div className="mt-8 flex items-center justify-between">
+        <div className="space-y-2">
+          <div className="h-4 w-40 rounded bg-zinc-800" />
+          <div className="h-3 w-28 rounded bg-zinc-800/70" />
+        </div>
+
+        <div className="h-6 w-24 rounded-lg bg-zinc-800" />
+      </div>
+
+      {/* Last closing price */}
+      <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <div className="h-3 w-32 rounded bg-zinc-800" />
+        <div className="mt-3 h-8 w-36 rounded bg-zinc-800" />
+      </div>
+
+      {/* Prediction cards */}
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[1, 2, 3].map(item => (
+          <div
+            key={item}
+            className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
+          >
+            <div className="h-3 w-24 rounded bg-zinc-800" />
+            <div className="mt-4 h-6 w-28 rounded bg-zinc-800" />
+            <div className="mt-3 h-4 w-16 rounded bg-zinc-800/70" />
+          </div>
+        ))}
+      </div>
+
+      {/* Model information */}
+      <div className="mt-5 h-8 rounded-lg bg-zinc-800/70" />
     </div>
   );
 

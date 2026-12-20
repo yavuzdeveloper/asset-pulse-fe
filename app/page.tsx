@@ -16,7 +16,7 @@ import type {
   SpotResponse,
 } from "@/types/market";
 import GoldChart from "@/components/gold/GoldChart";
-// import GoldChart from "@/components/GoldChart";
+
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -96,58 +96,79 @@ export default function Home() {
     spot?.stale === true || (spot?.data_state?.age_seconds ?? 0) > 180;
 
   return (
-    <main className="min-h-screen bg-[#09090b] text-white">
-      <div className="flex min-h-screen">
+    <main className="h-screen overflow-hidden bg-[#09090b] text-white">
+      <div className="flex h-full">
         <Sidebar />
 
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10">
-          <DashboardHeader isStale={isStale} updatedAt={spot?.updated_at} />
+        <div className="min-w-0 flex-1 overflow-y-auto scroll-smooth">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-6 pt-20 sm:px-8 md:py-6 lg:px-10">
+            {" "}
+            {/* Dashboard Header */}
+            <section id="dashboard" className="mb-8 scroll-mt-6">
+              <DashboardHeader isStale={isStale} updatedAt={spot?.updated_at} />
+            </section>
+            {/* Market Overview */}
+            {error && (
+              <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
+                {error}
+              </div>
+            )}
+            <section className="mb-10 grid scroll-mt-6 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <PriceCard
+                label="Gold / XAU"
+                badge={{ text: "GOLD", tone: "gold" }}
+                value={gold ? formatPrice(gold) : "—"}
+                hint="USD / Troy Ounce"
+                loading={loading}
+              />
+              <PriceCard
+                label="Silver / XAG"
+                badge={{ text: "SILVER", tone: "silver" }}
+                value={silver ? formatPrice(silver) : "—"}
+                hint="USD / Troy Ounce"
+                loading={loading}
+              />
+              <PriceCard
+                label="Historical Gold Data"
+                badge={{ text: "HISTORY", tone: "neutral" }}
+                value={goldHistory.length.toLocaleString("en-US")}
+                hint="Daily price records available"
+                loading={loading}
+              />
+            </section>
+            {/* 7-Day AI Forecast */}
+            <section id="forecast" className="mb-10 scroll-mt-6">
+              <GoldChart />
+            </section>
+            {/* Forecast Performance */}
+            <section className="mb-10 scroll-mt-6">
+              <ForecastCard />
+            </section>
+            {/* Market Analysis */}
+            <section id="analysis" className="mb-10 scroll-mt-6">
+              <div className="mb-5">
+                <h2 className="text-lg font-semibold text-white">
+                  Market Analysis
+                </h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Historical gold price movement and market trends
+                </p>
+              </div>
 
-          {error && (
-            <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-              {error}
-            </div>
-          )}
-
-          <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <PriceCard
-              label="Gold / XAU"
-              badge={{ text: "GOLD", tone: "gold" }}
-              value={loading ? "Loading..." : gold ? formatPrice(gold) : "—"}
-              hint="USD / Troy Ounce"
-            />
-            <PriceCard
-              label="Silver / XAG"
-              badge={{ text: "SILVER", tone: "silver" }}
-              value={
-                loading ? "Loading..." : silver ? formatPrice(silver) : "—"
-              }
-              hint="USD / Troy Ounce"
-            />
-            <PriceCard
-              label="Historical Gold Data"
-              value={goldHistory.length.toLocaleString("en-US")}
-              hint="Daily price records available"
-            />
-          </section>
-
-          <section className="mb-8">
-            <GoldChart />
-          </section>
-          <section className="mb-8">
-            <ForecastCard />
-          </section>
-
-          <section className="mb-8 grid gap-6 xl:grid-cols-2">
-            <PriceChart prices={goldHistory} loading={loading} />
-          </section>
-
-          <PriceHistoryTable prices={goldHistory} loading={loading} />
-
-          <footer className="mt-8 flex flex-wrap justify-between gap-2 border-t border-zinc-800 pt-5 text-xs text-zinc-600">
-            <span>AssetPulse · Asset Intelligence Platform</span>
-            <span>Market data provided by connected API</span>
-          </footer>
+              <div className="grid gap-6 xl:grid-cols-2">
+                <PriceChart prices={goldHistory} loading={loading} />
+              </div>
+            </section>
+            {/* Price History */}
+            <section id="history" className="mb-10 scroll-mt-6">
+              <PriceHistoryTable prices={goldHistory} loading={loading} />
+            </section>
+            {/* Footer */}
+            <footer className="flex flex-col gap-2 border-t border-zinc-800 py-6 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
+              <span>AssetPulse · Asset Intelligence Platform</span>
+              <span>Market data provided by connected API</span>
+            </footer>
+          </div>
         </div>
       </div>
     </main>
