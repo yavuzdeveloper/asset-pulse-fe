@@ -35,6 +35,7 @@ type ForecastResponse = {
     };
   };
   warning: string;
+  forecast_date: string;
 };
 
 type ForecastItem = {
@@ -68,8 +69,22 @@ export default function ForecastCard() {
           throw new Error("Could not load forecast.");
         }
 
-        const data: ForecastResponse = await response.json();
+        const rawData = await response.json();
+        const data: ForecastResponse = Array.isArray(rawData)
+          ? rawData[0]
+          : rawData;
 
+        if (
+          !data?.forecasts?.high ||
+          !data?.forecasts?.low ||
+          !data?.forecasts?.close
+        ) {
+          throw new Error(
+            "Forecast response is missing high, low, or close predictions.",
+          );
+        }
+
+        setForecast(data);
         setForecast(data);
         setError(null);
       } catch (err) {
@@ -167,8 +182,11 @@ export default function ForecastCard() {
         <div className="mt-8 flex items-center justify-between">
           <div>
             <p className="text-sm text-zinc-400">Next trading day · Gold</p>
+            <p className="text-sm text-zinc-400">
+              Forecast for {forecast.forecast_date}
+            </p>
             <p className="mt-1 text-xs text-zinc-500">
-              Data date: {forecast.last_date}
+              Based on last close: {forecast.last_date}
             </p>
           </div>
 

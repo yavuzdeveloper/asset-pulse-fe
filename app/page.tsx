@@ -17,7 +17,6 @@ import type {
 } from "@/types/market";
 import GoldChart from "@/components/gold/GoldChart";
 
-
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function Home() {
@@ -57,7 +56,7 @@ export default function Home() {
       }
     };
 
-    fetchMarketData();
+    void fetchMarketData();
   }, []);
 
   useEffect(() => {
@@ -77,7 +76,7 @@ export default function Home() {
       }
     };
 
-    fetchSpot();
+    void fetchSpot();
     const interval = setInterval(fetchSpot, 60000);
 
     return () => {
@@ -128,13 +127,13 @@ export default function Home() {
                 hint="USD / Troy Ounce"
                 loading={loading}
               />
-              <PriceCard
+              {/* <PriceCard
                 label="Historical Gold Data"
                 badge={{ text: "HISTORY", tone: "neutral" }}
                 value={goldHistory.length.toLocaleString("en-US")}
                 hint="Daily price records available"
                 loading={loading}
-              />
+              /> */}
             </section>
             {/* 7-Day AI Forecast */}
             <section id="forecast" className="mb-10 scroll-mt-6">
