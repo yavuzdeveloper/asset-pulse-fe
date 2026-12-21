@@ -19,9 +19,10 @@ import {
   GoldChartError,
   GoldChartLoading,
 } from "./GoldChartStates";
+import { fetchWithRetry } from "@/lib/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const REFRESH_INTERVAL = 60 * 60 * 1000;
+const REFRESH_INTERVAL = 5 * 60 * 1000;
 
 function showForecastFocus() {
   window.dispatchEvent(new Event("gold-chart-forecast-focus"));
@@ -54,7 +55,7 @@ export default function GoldChart() {
 
     async function loadData() {
       try {
-        const response = await fetch(`${API_URL}/ml/forecast/7-days`, {
+        const response = await fetchWithRetry(`${API_URL}/ml/forecast/7-days`, {
           cache: "no-store",
         });
 
@@ -124,9 +125,10 @@ export default function GoldChart() {
 
     async function loadForecastHistory() {
       try {
-        const response = await fetch(`${API_URL}/ml/forecasts/history`, {
-          cache: "no-store",
-        });
+        const response = await fetchWithRetry(
+          `${API_URL}/ml/forecasts/history`,
+          { cache: "no-store" },
+        );
 
         if (!response.ok) {
           throw new Error("Unable to load forecast history.");

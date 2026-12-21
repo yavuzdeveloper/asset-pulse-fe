@@ -16,6 +16,7 @@ import type {
   SpotResponse,
 } from "@/types/market";
 import GoldChart from "@/components/gold/GoldChart";
+import { fetchWithRetry } from "@/lib/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -36,8 +37,8 @@ export default function Home() {
     const fetchMarketData = async () => {
       try {
         const [metalsResponse, historyResponse] = await Promise.all([
-          fetch(`${API_URL}/metals`),
-          fetch(`${API_URL}/metals/gold/history`),
+          fetchWithRetry(`${API_URL}/metals`),
+          fetchWithRetry(`${API_URL}/metals/gold/history`),
         ]);
 
         if (!metalsResponse.ok || !historyResponse.ok) {
@@ -49,6 +50,7 @@ export default function Home() {
 
         setMetals(metalsData.metals);
         setGoldHistory(historyData.prices);
+        setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Something went wrong");
       } finally {
@@ -66,7 +68,7 @@ export default function Home() {
 
     const fetchSpot = async () => {
       try {
-        const response = await fetch(`${API_URL}/metals/spot`);
+        const response = await fetchWithRetry(`${API_URL}/metals/spot`);
         if (!response.ok) throw new Error("Live price request failed");
 
         const data: SpotResponse = await response.json();
