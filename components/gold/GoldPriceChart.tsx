@@ -372,10 +372,15 @@ export default function GoldPriceChart({
         }
       }
 
-      const date =
-        typeof param.time === "string"
-          ? param.time
-          : `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`;
+      let date: string;
+
+      if (typeof param.time === "string") {
+        date = param.time;
+      } else if (typeof param.time === "number") {
+        date = new Date(param.time * 1000).toISOString().slice(0, 10);
+      } else {
+        date = `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`;
+      }
 
       setTooltip({
         visible: true,

@@ -19,7 +19,7 @@ const PERIODS = [
 ] as const;
 
 export default function PriceChart({ prices, loading }: Props) {
-  const [selectedPeriod, setSelectedPeriod] = useState("3M");
+  const [selectedPeriod, setSelectedPeriod] = useState("1M");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const chartData = useMemo(() => {

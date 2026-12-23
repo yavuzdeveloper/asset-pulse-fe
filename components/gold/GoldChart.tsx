@@ -86,7 +86,7 @@ export default function GoldChart() {
 
         console.table(
           [...data.forecasts]
-            .sort((a, b) => a.date.localeCompare(b.date))
+            .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""))
             .map(day => ({
               date: day.date,
               naive: day.naive?.close,
@@ -172,19 +172,19 @@ export default function GoldChart() {
   if (error) return <GoldChartError message={error} />;
   if (!forecast) return <GoldChartEmpty />;
 
-  const availableSeries = [
-    ...(forecast.historical?.length ? ["actual"] : []),
+  const availableSeries: SeriesKey[] = [
+    ...(forecast.historical?.length ? (["actual"] as const) : []),
     ...(forecast.forecasts.some(day => day.naive?.close != null)
-      ? ["naive"]
+      ? (["naive"] as const)
       : []),
     ...(forecast.forecasts.some(day => day.random_forest?.close != null)
-      ? ["randomForest"]
+      ? (["randomForest"] as const)
       : []),
     ...(forecast.forecasts.some(day => day.xgboost?.close != null)
-      ? ["xgboost"]
+      ? (["xgboost"] as const)
       : []),
     ...(forecastHistory?.historical_forecasts?.length
-      ? ["historicalForecast"]
+      ? (["historicalForecast"] as const)
       : []),
   ];
 

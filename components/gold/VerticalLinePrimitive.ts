@@ -1,8 +1,8 @@
 import type {
   IChartApi,
   IPrimitivePaneRenderer,
+  IPrimitivePaneView,
   ISeriesPrimitive,
-  ISeriesPrimitivePaneView,
   SeriesAttachedParameter,
   Time,
 } from "lightweight-charts";
@@ -53,13 +53,13 @@ class VerticalLineRenderer implements IPrimitivePaneRenderer {
       ctx.setLineDash([]);
       ctx.textAlign = this.labelAlign;
 
-      const labelX =
-        x +
-        (this.labelAlign === "left"
-          ? 8 * ratio
-          : this.labelAlign === "right"
-            ? -8 * ratio
-            : 0);
+      let labelOffset = 0;
+      if (this.labelAlign === "left") {
+        labelOffset = 8 * ratio;
+      } else if (this.labelAlign === "right") {
+        labelOffset = -8 * ratio;
+      }
+      const labelX = x + labelOffset;
 
       ctx.fillStyle = "#ffffff";
       ctx.font = `bold ${11 * ratio}px Arial`;
@@ -74,25 +74,27 @@ class VerticalLineRenderer implements IPrimitivePaneRenderer {
   }
 }
 
-class VerticalLinePaneView implements ISeriesPrimitivePaneView {
-  private lineRenderer = new VerticalLineRenderer();
+class VerticalLinePaneView implements IPrimitivePaneView {
+  private readonly lineRenderer = new VerticalLineRenderer();
 
   constructor(
-    private chart: IChartApi,
-    private time: Time,
-    private label: string,
-    private labelAlign: LabelAlign,
+    private readonly chart: IChartApi,
+    private readonly time: Time,
+    private readonly label: string,
+    private readonly labelAlign: LabelAlign,
   ) {}
 
   update() {
     const x = this.chart.timeScale().timeToCoordinate(this.time);
 
-    const date =
-      typeof this.time === "string"
-        ? this.time
-        : typeof this.time === "number"
-          ? new Date(this.time * 1000).toISOString().slice(0, 10)
-          : `${this.time.year}-${String(this.time.month).padStart(2, "0")}-${String(this.time.day).padStart(2, "0")}`;
+    let date: string;
+    if (typeof this.time === "string") {
+      date = this.time;
+    } else if (typeof this.time === "number") {
+      date = new Date(this.time * 1000).toISOString().slice(0, 10);
+    } else {
+      date = `${this.time.year}-${String(this.time.month).padStart(2, "0")}-${String(this.time.day).padStart(2, "0")}`;
+    }
 
     const formattedDate = new Date(`${date}T00:00:00Z`).toLocaleDateString(
       "en-GB",
@@ -120,9 +122,9 @@ class VerticalLinePrimitive implements ISeriesPrimitive<Time> {
   private paneView: VerticalLinePaneView | null = null;
 
   constructor(
-    private time: Time,
-    private label: string,
-    private labelAlign: LabelAlign = "center",
+    private readonly time: Time,
+    private readonly label: string,
+    private readonly labelAlign: LabelAlign = "center",
   ) {}
 
   attached(param: SeriesAttachedParameter<Time>) {
