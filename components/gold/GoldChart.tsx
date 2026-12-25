@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import GoldPriceChart from "./GoldPriceChart";
-import GoldChartControls from "./GoldChartControls";
+import GoldChartControls, { ChartView } from "./GoldChartControls";
 import GoldChartLegend from "./GoldChartLegend";
 
 import {
@@ -40,14 +40,12 @@ export default function GoldChart() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [forecastHistory, setForecastHistory] =
     useState<ForecastHistoryResponse | null>(null);
-
   const [visibility, setVisibility] =
     useState<ChartVisibility>(DEFAULT_VISIBILITY);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<ChartView>("forecast");
 
   // Load and periodically refresh the 7-day forecast
   useEffect(() => {
@@ -170,6 +168,21 @@ export default function GoldChart() {
     }));
   }
 
+  function handleForecastFocus() {
+    setActiveView("forecast");
+    showForecastFocus();
+  }
+
+  function handleShowAll() {
+    setActiveView("all");
+    showAll();
+  }
+
+  function handleReset() {
+    setActiveView("forecast");
+    resetZoom();
+  }
+
   if (loading) return <GoldChartLoading />;
   if (error) return <GoldChartError message={error} />;
   if (!forecast) return <GoldChartEmpty />;
@@ -203,9 +216,10 @@ export default function GoldChart() {
       </div>
 
       <GoldChartControls
-        onForecastFocus={showForecastFocus}
-        onShowAll={showAll}
-        onReset={resetZoom}
+        activeView={activeView}
+        onForecastFocus={handleForecastFocus}
+        onShowAll={handleShowAll}
+        onReset={handleReset}
       />
 
       <GoldChartLegend

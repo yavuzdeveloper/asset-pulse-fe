@@ -134,6 +134,7 @@ export type TooltipValue = {
   series: string;
   price: number | null;
   color: string;
+  dashed?: boolean;
 };
 
 export type TooltipState = {

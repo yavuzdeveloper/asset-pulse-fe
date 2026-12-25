@@ -4,6 +4,7 @@ type TooltipValue = {
   series: string;
   price: number | null;
   color: string;
+  dashed?: boolean;
 };
 
 type GoldChartTooltipProps = {
@@ -51,9 +52,12 @@ export default function GoldChartTooltip({
             >
               <div className="flex items-center gap-2">
                 <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: item.color }}
+                  className={`w-5 border-t-2 ${
+                    item.dashed ? "border-dashed" : "border-solid"
+                  }`}
+                  style={{ borderColor: item.color }}
                 />
+
                 <span className="text-xs text-zinc-300">{item.series}</span>
               </div>
 

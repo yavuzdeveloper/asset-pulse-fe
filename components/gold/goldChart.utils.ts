@@ -58,22 +58,6 @@ export function createForecastData(
   return { naive, randomForest, xgboost };
 }
 
-export function createHistoricalForecastData(
-  forecasts: {
-    target_date: string;
-    target_metric: string;
-    predicted_value: number;
-  }[],
-) {
-  return forecasts
-    .filter(point => point.target_metric === "close")
-    .sort((a, b) => a.target_date.localeCompare(b.target_date))
-    .map(point => ({
-      time: point.target_date as Time,
-      value: point.predicted_value,
-    }));
-}
-
 export function createTransitionData(
   point: ForecastDataPoint | undefined,
   today: Time,

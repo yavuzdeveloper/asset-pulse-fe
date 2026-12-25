@@ -13,7 +13,6 @@ import {
   alignForecastToActual,
   createActualData,
   createForecastData,
-  createHistoricalForecastData,
   createTransitionData,
   createGoldChart,
   SERIES_NAMES,
@@ -164,6 +163,7 @@ export default function GoldPriceChart({
         color: SERIES_COLORS.actual,
         lineWidth: 2,
         lineStyle: 2,
+        visible: visibility.actual,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
@@ -288,6 +288,7 @@ export default function GoldPriceChart({
         color: SERIES_COLORS.historicalForecast,
         lineWidth: 2,
         lineStyle: 2,
+        visible: visibility.historicalForecast,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
@@ -372,6 +373,7 @@ export default function GoldPriceChart({
             series: "Actual Average (7 Days)",
             price: data.value,
             color: SERIES_COLORS.actual,
+            dashed: true,
           });
         }
       }
@@ -385,6 +387,7 @@ export default function GoldPriceChart({
             series: "Forecast History Average (7 Days)",
             price: data.value,
             color: SERIES_COLORS.historicalForecast,
+            dashed: true,
           });
         }
       }
