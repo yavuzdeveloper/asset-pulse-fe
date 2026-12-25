@@ -231,8 +231,25 @@ export default function GoldPriceChart({
     // Prepare historical saved XGBoost forecasts.
     const historicalForecasts = forecastHistory?.historical_forecasts ?? [];
 
-    const historicalForecastData =
-      createHistoricalForecastData(historicalForecasts);
+    // Group all saved forecasts by target date.
+    // Keep every database record and calculate one daily average for the chart.
+    const historicalForecastsByDate = new Map<string, number[]>();
+
+    historicalForecasts
+      .filter(point => point.target_metric === "close")
+      .forEach(point => {
+        const values = historicalForecastsByDate.get(point.target_date) ?? [];
+
+        values.push(point.predicted_value);
+        historicalForecastsByDate.set(point.target_date, values);
+      });
+
+    const historicalForecastData = [...historicalForecastsByDate.entries()]
+      .map(([date, values]) => ({
+        time: date as Time,
+        value: values.reduce((sum, value) => sum + value, 0) / values.length,
+      }))
+      .sort((a, b) => String(a.time).localeCompare(String(b.time)));
 
     historicalForecastSeries.setData(historicalForecastData);
 

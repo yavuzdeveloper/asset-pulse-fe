@@ -138,6 +138,8 @@ export default function GoldChart() {
 
         if (!isMounted) return;
 
+        console.log("FORECAST HISTORY::", data);
+
         setForecastHistory(data);
         setHistoryError(null);
       } catch (err) {
