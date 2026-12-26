@@ -19,6 +19,9 @@ export type ForecastDay = {
     low?: number;
     close?: number;
   };
+  tft: {
+    close: number;
+  } | null;
 };
 
 export type ActualPricePoint = {
@@ -70,7 +73,8 @@ export type SeriesKey =
   | "randomForest"
   | "linearRegression"
   | "xgboost"
-  | "historicalForecast";
+  | "historicalForecast"
+  | "tft";
 
 export type ChartSeries = {
   key: SeriesKey;
@@ -92,6 +96,7 @@ export const SERIES_COLORS = {
   linearRegression: "#F97316", // Orange
   xgboost: "#2563EB", // Royal blue
   historicalForecast: "#2563EB", // Same XGBoost blue
+  tft: "#10B981", // Emerald green
 } as const;
 
 export const SERIES: ChartSeries[] = [
@@ -113,6 +118,11 @@ export const SERIES: ChartSeries[] = [
     label: "Saved XGBoost Forecasts",
     color: SERIES_COLORS.historicalForecast,
   },
+  {
+    key: "tft",
+    label: "Temporal Fusion Transformer",
+    color: SERIES_COLORS.tft,
+  },
 ];
 
 export const DEFAULT_VISIBILITY: ChartVisibility = {
@@ -122,6 +132,7 @@ export const DEFAULT_VISIBILITY: ChartVisibility = {
   linearRegression: true,
   xgboost: true,
   historicalForecast: true,
+  tft: true,
 };
 
 export type Props = {

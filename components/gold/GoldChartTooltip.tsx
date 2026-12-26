@@ -45,9 +45,9 @@ export default function GoldChartTooltip({
       <div className="space-y-2">
         {(values ?? [])
           .filter(item => item.price !== null)
-          .map(item => (
+          .map((item, index) => (
             <div
-              key={item.series}
+              key={`${item.series}-${index}`}
               className="flex items-center justify-between gap-5"
             >
               <div className="flex items-center gap-2">

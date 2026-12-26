@@ -16,11 +16,11 @@ export const metadata: Metadata = {
   title: "AssetPulse | Gold & Silver Market Intelligence",
   description:
     "Track live gold and silver prices, analyze market trends, and explore AI-powered precious metals forecasts.",
-  icons: {
-    icon: "/assetPulseIcon.png",
-    shortcut: "/assetPulseIcon.png",
-    apple: "/APIcon.png",
-  },
+  // icons: {
+  //   icon: "/assetPulseIcon.png",
+  //   shortcut: "/assetPulseIcon.png",
+  //   apple: "/APIcon.png",
+  // },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

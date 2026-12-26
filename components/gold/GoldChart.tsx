@@ -90,6 +90,7 @@ export default function GoldChart() {
               naive: day.naive?.close,
               randomForest: day.random_forest?.close,
               xgboost: day.xgboost?.close,
+              tft: day.tft?.close,
             })),
         );
       } catch (err) {
@@ -200,6 +201,9 @@ export default function GoldChart() {
       : []),
     ...(forecastHistory?.historical_forecasts?.length
       ? (["historicalForecast"] as const)
+      : []),
+    ...(forecast.forecasts.some(day => day.tft?.close != null)
+      ? (["tft"] as const)
       : []),
   ];
 

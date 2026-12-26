@@ -77,6 +77,7 @@ export const SERIES_NAMES: Record<string, string> = {
   linearRegression: "Linear Regression",
   xgboost: "XGBoost",
   historicalForecast: "Saved XGBoost Forecasts",
+  tft: "Temporal Fusion Transformer",
 };
 
 export const createGoldChart = (container: HTMLDivElement) =>
