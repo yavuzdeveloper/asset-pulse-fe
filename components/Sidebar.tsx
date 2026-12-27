@@ -160,7 +160,7 @@ export default function Sidebar() {
               width={48}
               height={48}
               priority
-              className="h-18 w-18 shrink-0 object-contain"
+              className="h-18 w-18 shrink-0 object-contain lg:-ml-4"
             />
 
             <h1 className="hidden text-2xl font-bold tracking-tight lg:block">
