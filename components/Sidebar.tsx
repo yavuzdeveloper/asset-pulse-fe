@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 const navigationItems = [
   { href: "#dashboard", label: "Dashboard", icon: "⌂" },
@@ -26,7 +27,6 @@ export default function Sidebar() {
     };
   }, []);
 
-  // Mobile navigation: icons and labels always visible.
   const mobileNavigation = (
     <nav className="space-y-1.5">
       {navigationItems.map(item => (
@@ -50,7 +50,6 @@ export default function Sidebar() {
     </nav>
   );
 
-  // Tablet and desktop navigation: labels appear only on desktop.
   const desktopNavigation = (
     <nav className="space-y-1.5">
       {navigationItems.map(item => (
@@ -103,9 +102,20 @@ export default function Sidebar() {
       >
         <div className="mb-12 flex items-start justify-between px-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Asset<span className="text-emerald-400">Pulse</span>
-            </h1>
+            <div className="flex items-center gap-3">
+              <Image
+                src="/APIcon.png"
+                alt="AssetPulse logo"
+                width={42}
+                height={42}
+                priority
+                className="h-10 w-10 object-contain"
+              />
+              <h1 className="text-2xl font-bold tracking-tight">
+                Asset<span className="text-emerald-400">Pulse</span>
+              </h1>
+            </div>
+
             <p className="mt-2 text-xs text-zinc-500">
               Asset Intelligence Platform
             </p>
@@ -142,16 +152,21 @@ export default function Sidebar() {
 
       {/* Tablet and desktop sidebar */}
       <aside className="hidden h-screen w-16 shrink-0 flex-col border-r border-zinc-800/80 bg-[#0c0c0f] px-2 py-7 md:flex lg:w-64 lg:px-5">
-        <div className="mb-12 px-1 lg:px-2">
-          <h1 className="text-center text-xl font-bold tracking-tight lg:text-left lg:text-2xl">
-            <span className="lg:hidden">
-              <span className="text-white">A</span>
-              <span className="text-emerald-400">P</span>
-            </span>
-            <span className="hidden lg:inline">
+        <div className="mb-12 px-0 lg:px-2">
+          <div className="flex items-center justify-center gap-2 lg:justify-start">
+            <Image
+              src="/APIcon.png"
+              alt="AssetPulse logo"
+              width={48}
+              height={48}
+              priority
+              className="h-18 w-18 shrink-0 object-contain"
+            />
+
+            <h1 className="hidden text-2xl font-bold tracking-tight lg:block">
               Asset<span className="text-emerald-400">Pulse</span>
-            </span>
-          </h1>
+            </h1>
+          </div>
 
           <p className="mt-2 hidden text-xs tracking-wide text-zinc-500 lg:block">
             Asset Intelligence Platform

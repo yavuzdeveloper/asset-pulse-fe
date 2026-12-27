@@ -155,3 +155,42 @@ export type TooltipState = {
   x: number;
   y: number;
 };
+
+// Information about each series for display purposes
+export const SERIES_INFO = {
+  actual: {
+    label: "Actual Price",
+    model: "Market Data",
+    description: "Observed gold prices",
+  },
+  naive: {
+    label: "Baseline Forecast",
+    model: "Naive Forecast",
+    description: "Uses the latest observed price as its prediction",
+  },
+  randomForest: {
+    label: "Random Forest Forecast",
+    model: "Random Forest",
+    description: "Machine learning ensemble of decision trees",
+  },
+  linearRegression: {
+    label: "Linear Trend",
+    model: "Linear Regression",
+    description: "Linear statistical prediction",
+  },
+  xgboost: {
+    label: "XGBoost Forecast",
+    model: "XGBoost",
+    description: "Gradient-boosted decision trees",
+  },
+  historicalForecast: {
+    label: "Historical Forecasts",
+    model: "XGBoost",
+    description: "Previously saved XGBoost predictions",
+  },
+  tft: {
+    label: "Deep Learning Forecast",
+    model: "Temporal Fusion Transformer (TFT)",
+    description: "Attention-based deep learning forecasting model",
+  },
+} as const;
