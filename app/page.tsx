@@ -40,25 +40,6 @@ function HomeContent() {
     });
   };
 
-  // Restore the requested section when the page is opened or refreshed.
-  useEffect(() => {
-    const hash = window.location.hash;
-
-    if (!hash) return;
-
-    const targetId = decodeURIComponent(hash.slice(1));
-    const target = document.getElementById(targetId);
-
-    if (!target) return;
-
-    requestAnimationFrame(() => {
-      target.scrollIntoView({
-        behavior: "auto",
-        block: "start",
-      });
-    });
-  }, []);
-
   const [goldHistory, setGoldHistory] = useState<GoldPrice[]>([]);
   const [silverHistory, setSilverHistory] = useState<GoldPrice[]>([]);
   const [spot, setSpot] = useState<SpotResponse | null>(null);

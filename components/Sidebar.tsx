@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 const navigationItems = [
@@ -10,9 +10,19 @@ const navigationItems = [
   { href: "#history", label: "Price History", icon: "▤" },
 ];
 
+const DEFAULT_HASH = "#dashboard";
+
+function getValidHash(hash: string) {
+  return navigationItems.some(item => item.href === hash) ? hash : DEFAULT_HASH;
+}
+
 export default function Sidebar() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("#dashboard");
+  const [activeHash, setActiveHash] = useState<string | null>(null);
+
+  const isProgrammaticScrolling = useRef(false);
+  const scrollEndTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationFrameId = useRef<number | null>(null);
 
   useEffect(() => {
     const scrollContainer = document.getElementById(
@@ -22,54 +32,225 @@ export default function Sidebar() {
     if (!scrollContainer) return;
 
     const sections = navigationItems
-      .map(item => document.querySelector(item.href))
-      .filter(
-        (section): section is HTMLElement => section instanceof HTMLElement,
-      );
+      .map(item => document.querySelector<HTMLElement>(item.href))
+      .filter((section): section is HTMLElement => section !== null);
 
-    const observer = new IntersectionObserver(
-      entries => {
-        const visibleSections = entries
-          .filter(entry => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+    if (sections.length === 0) return;
 
-        if (visibleSections.length === 0) return;
+    const clearScrollTimeout = () => {
+      if (scrollEndTimeout.current !== null) {
+        clearTimeout(scrollEndTimeout.current);
+        scrollEndTimeout.current = null;
+      }
+    };
 
-        const activeId = `#${visibleSections[0].target.id}`;
+    const updateUrl = (hash: string, replace = true) => {
+      if (window.location.hash === hash) return;
 
-        setActiveHash(activeId);
+      const url = `${window.location.pathname}${window.location.search}${hash}`;
 
-        // Keep the URL synchronized without triggering another scroll.
-        const currentHash = window.location.hash;
+      if (replace) {
+        window.history.replaceState(null, "", url);
+      } else {
+        window.history.pushState(null, "", url);
+      }
+    };
 
-        if (currentHash !== activeId) {
-          window.history.replaceState(
-            null,
-            "",
-            `${window.location.pathname}${window.location.search}${activeId}`,
-          );
+    const finishProgrammaticScroll = () => {
+      clearScrollTimeout();
+
+      scrollEndTimeout.current = setTimeout(() => {
+        isProgrammaticScrolling.current = false;
+        scrollEndTimeout.current = null;
+        updateActiveSection();
+      }, 250);
+    };
+
+    const updateActiveSection = () => {
+      if (isProgrammaticScrolling.current) return;
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+
+      const activationLine =
+        containerRect.top + Math.min(scrollContainer.clientHeight * 0.25, 160);
+
+      let activeSection = sections[0];
+
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= activationLine) {
+          activeSection = section;
+        } else {
+          break;
         }
-      },
-      {
-        root: scrollContainer,
-        rootMargin: "-15% 0px -70% 0px",
-        threshold: 0,
-      },
-    );
+      }
 
-    sections.forEach(section => observer.observe(section));
+      const isAtBottom =
+        scrollContainer.scrollTop + scrollContainer.clientHeight >=
+        scrollContainer.scrollHeight - 2;
 
-    // Restore the active section from the current URL.
-    const initialHash = window.location.hash;
+      if (isAtBottom) {
+        activeSection = sections[sections.length - 1];
+      }
 
-    if (navigationItems.some(item => item.href === initialHash)) {
-      setActiveHash(initialHash);
-    }
+      const nextHash = `#${activeSection.id}`;
+
+      setActiveHash(nextHash);
+      updateUrl(nextHash);
+    };
+
+    const handleScroll = () => {
+      if (isProgrammaticScrolling.current) {
+        // Fallback for browsers without scrollend support.
+        finishProgrammaticScroll();
+        return;
+      }
+
+      if (animationFrameId.current !== null) return;
+
+      animationFrameId.current = requestAnimationFrame(() => {
+        updateActiveSection();
+        animationFrameId.current = null;
+      });
+    };
+
+    const handleScrollEnd = () => {
+      if (isProgrammaticScrolling.current) {
+        clearScrollTimeout();
+        isProgrammaticScrolling.current = false;
+        updateActiveSection();
+      }
+    };
+
+    const scrollToHash = (hash: string, behavior: ScrollBehavior) => {
+      const targetHash = getValidHash(hash);
+      const target = document.querySelector<HTMLElement>(targetHash);
+
+      setActiveHash(targetHash);
+
+      if (!target) return;
+
+      clearScrollTimeout();
+      isProgrammaticScrolling.current = true;
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+
+      const scrollMarginTop =
+        Number.parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+
+      const targetPosition =
+        targetRect.top -
+        containerRect.top +
+        scrollContainer.scrollTop -
+        scrollMarginTop;
+
+      scrollContainer.scrollTo({
+        top: targetPosition,
+        behavior,
+      });
+
+      if (behavior === "auto") {
+        isProgrammaticScrolling.current = false;
+      } else {
+        // Handles clicks where no scroll event is generated.
+        scrollEndTimeout.current = setTimeout(() => {
+          isProgrammaticScrolling.current = false;
+          scrollEndTimeout.current = null;
+          updateActiveSection();
+        }, 250);
+      }
+    };
+
+    const restoreFromUrl = () => {
+      scrollToHash(window.location.hash, "auto");
+    };
+
+    const handleHashChange = () => {
+      restoreFromUrl();
+    };
+
+    const handlePopState = () => {
+      restoreFromUrl();
+    };
+
+    scrollContainer.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    scrollContainer.addEventListener("scrollend", handleScrollEnd);
+    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handlePopState);
+
+    // Initial state and scroll position come from the URL.
+    scrollToHash(window.location.hash, "auto");
 
     return () => {
-      observer.disconnect();
+      scrollContainer.removeEventListener("scroll", handleScroll);
+      scrollContainer.removeEventListener("scrollend", handleScrollEnd);
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("popstate", handlePopState);
+
+      if (animationFrameId.current !== null) {
+        cancelAnimationFrame(animationFrameId.current);
+        animationFrameId.current = null;
+      }
+
+      clearScrollTimeout();
     };
   }, []);
+
+  const handleNavigationClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    event.preventDefault();
+
+    // State is updated immediately on click.
+    setActiveHash(href);
+    isProgrammaticScrolling.current = true;
+
+    if (scrollEndTimeout.current !== null) {
+      clearTimeout(scrollEndTimeout.current);
+      scrollEndTimeout.current = null;
+    }
+
+    // Update the URL without triggering a second navigation.
+    const url = `${window.location.pathname}${window.location.search}${href}`;
+    window.history.pushState(null, "", url);
+
+    const scrollContainer = document.getElementById(
+      "dashboard-scroll-container",
+    );
+    const target = document.querySelector<HTMLElement>(href);
+
+    if (!scrollContainer || !target) {
+      isProgrammaticScrolling.current = false;
+      return;
+    }
+
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+
+    const scrollMarginTop =
+      Number.parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+
+    const targetPosition =
+      targetRect.top -
+      containerRect.top +
+      scrollContainer.scrollTop -
+      scrollMarginTop;
+
+    scrollContainer.scrollTo({
+      top: targetPosition,
+      behavior: "smooth",
+    });
+
+    // Fallback if no scroll event occurs.
+    scrollEndTimeout.current = setTimeout(() => {
+      isProgrammaticScrolling.current = false;
+      scrollEndTimeout.current = null;
+    }, 250);
+  };
 
   const mobileNavigation = (
     <nav className="space-y-1.5">
@@ -77,8 +258,8 @@ export default function Sidebar() {
         <a
           key={item.href}
           href={item.href}
-          onClick={() => {
-            setActiveHash(item.href);
+          onClick={event => {
+            handleNavigationClick(event, item.href);
             setIsMobileOpen(false);
           }}
           aria-current={activeHash === item.href ? "location" : undefined}
@@ -102,7 +283,7 @@ export default function Sidebar() {
           key={item.href}
           href={item.href}
           title={item.label}
-          onClick={() => setActiveHash(item.href)}
+          onClick={event => handleNavigationClick(event, item.href)}
           aria-current={activeHash === item.href ? "location" : undefined}
           className={`flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-medium transition lg:justify-start lg:px-3 ${
             activeHash === item.href
