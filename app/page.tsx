@@ -20,6 +20,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function Home() {
   const [goldHistory, setGoldHistory] = useState<GoldPrice[]>([]);
+  const [silverHistory, setSilverHistory] = useState<GoldPrice[]>([]);
   const [spot, setSpot] = useState<SpotResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +37,19 @@ export default function Home() {
         const historyResponse = await fetchWithRetry(
           `${API_URL}/metals/gold/history`,
         );
+
+        const silverHistoryResponse = await fetchWithRetry(
+          `${API_URL}/metals/XAG/history`,
+        );
+
+        if (!silverHistoryResponse.ok) {
+          throw new Error("Could not load silver history");
+        }
+
+        const silverHistoryData: GoldHistoryResponse =
+          await silverHistoryResponse.json();
+
+        setSilverHistory(silverHistoryData.prices);
 
         if (!historyResponse.ok) {
           throw new Error("Could not load market history");
@@ -161,7 +175,11 @@ export default function Home() {
 
             {/* Price History */}
             <section id="history" className="mb-10 scroll-mt-6">
-              <PriceHistoryTable prices={goldHistory} loading={loading} />
+              <PriceHistoryTable
+                prices={goldHistory}
+                silverPrices={silverHistory}
+                loading={loading}
+              />
             </section>
 
             {/* Footer */}

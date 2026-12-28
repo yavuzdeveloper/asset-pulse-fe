@@ -6,23 +6,33 @@ import type { GoldPrice } from "@/types/market";
 
 type Props = {
   readonly prices: GoldPrice[];
+  readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
 };
 
+type Metal = "gold" | "silver";
+
 const PAGE_SIZE = 10;
 
-export default function PriceHistoryTable({ prices, loading }: Props) {
+export default function PriceHistoryTable({
+  prices,
+  silverPrices,
+  loading,
+}: Props) {
+  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
   const [searchDate, setSearchDate] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [currentPage, setCurrentPage] = useState(1);
 
+  const activePrices = selectedMetal === "gold" ? prices : silverPrices;
+
   const filteredHistory = useMemo(() => {
-    const filtered = prices.filter(item =>
+    const filtered = activePrices.filter(item =>
       searchDate ? item.date.includes(searchDate) : true,
     );
 
     return sortOrder === "newest" ? [...filtered].reverse() : filtered;
-  }, [prices, searchDate, sortOrder]);
+  }, [activePrices, searchDate, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredHistory.length / PAGE_SIZE));
 
@@ -35,6 +45,12 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
     currentPage * PAGE_SIZE,
   );
 
+  const handleMetalChange = (metal: Metal) => {
+    setSelectedMetal(metal);
+    setCurrentPage(1);
+    setSearchDate("");
+  };
+
   return (
     <section
       id="history"
@@ -44,33 +60,61 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
         <div>
           <h3 className="text-lg font-semibold">Price History</h3>
           <p className="mt-1 text-xs text-zinc-500">
-            Historical gold market data
+            Historical {selectedMetal} market data
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="date"
-            value={searchDate}
-            onChange={event => {
-              setSearchDate(event.target.value);
-              setCurrentPage(1);
-            }}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white"
-          />
-
-          <select
-            value={sortOrder}
-            onChange={event => {
-              setSortOrder(event.target.value as "newest" | "oldest");
-              setCurrentPage(1);
-            }}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white"
+        <div className="flex gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
+          <button
+            type="button"
+            aria-pressed={selectedMetal === "gold"}
+            onClick={() => handleMetalChange("gold")}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+              selectedMetal === "gold"
+                ? "bg-amber-500/15 text-amber-400"
+                : "text-zinc-400 hover:text-white"
+            }`}
           >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
+            Gold / XAU
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={selectedMetal === "silver"}
+            onClick={() => handleMetalChange("silver")}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+              selectedMetal === "silver"
+                ? "bg-zinc-700 text-white"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Silver / XAG
+          </button>
         </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <input
+          type="date"
+          value={searchDate}
+          onChange={event => {
+            setSearchDate(event.target.value);
+            setCurrentPage(1);
+          }}
+          className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white"
+        />
+
+        <select
+          value={sortOrder}
+          onChange={event => {
+            setSortOrder(event.target.value as "newest" | "oldest");
+            setCurrentPage(1);
+          }}
+          className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white"
+        >
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
       </div>
 
       <div className="mt-6 overflow-x-auto">
@@ -78,11 +122,12 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
           <thead>
             <tr className="border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-500">
               <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3 text-right">Close</th>
-              <th className="px-4 py-3 text-right">High</th>
-              <th className="px-4 py-3 text-right">Low</th>
+              <th className="px-4 py-3 text-right">Close (USD)</th>
+              <th className="px-4 py-3 text-right">High (USD)</th>
+              <th className="px-4 py-3 text-right">Low (USD)</th>
             </tr>
           </thead>
+
           <tbody>
             {loading ? (
               Array.from({ length: PAGE_SIZE }).map((_, index) => (
@@ -139,13 +184,16 @@ export default function PriceHistoryTable({ prices, loading }: Props) {
 
         <div className="flex gap-2">
           <button
+            type="button"
             onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
             disabled={currentPage === 1}
             className="rounded-lg border border-zinc-700 px-4 py-2 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>
+
           <button
+            type="button"
             onClick={() =>
               setCurrentPage(page => Math.min(totalPages, page + 1))
             }
