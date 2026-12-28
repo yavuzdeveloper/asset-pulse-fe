@@ -169,7 +169,11 @@ export default function Home() {
               </div>
 
               <div className="grid gap-6 xl:grid-cols-2">
-                <PriceChart prices={goldHistory} loading={loading} />
+                <PriceChart
+                  prices={goldHistory}
+                  silverPrices={silverHistory}
+                  loading={loading}
+                />
               </div>
             </section>
 

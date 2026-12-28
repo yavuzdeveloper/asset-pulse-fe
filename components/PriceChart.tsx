@@ -6,8 +6,11 @@ import type { GoldPrice } from "@/types/market";
 
 type Props = {
   readonly prices: GoldPrice[];
+  readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
 };
+
+type Metal = "gold" | "silver";
 
 const PERIODS = [
   { label: "1W", days: 7 },
@@ -18,12 +21,15 @@ const PERIODS = [
   { label: "ALL", months: null },
 ] as const;
 
-export default function PriceChart({ prices, loading }: Props) {
-  const [selectedPeriod, setSelectedPeriod] = useState("1M");
+export default function PriceChart({ prices, silverPrices, loading }: Props) {
+  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
+  const [selectedPeriod, setSelectedPeriod] = useState("1W");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
+  const activePrices = selectedMetal === "gold" ? prices : silverPrices;
+
   const chartData = useMemo(() => {
-    const sortedPrices = [...prices].sort(
+    const sortedPrices = [...activePrices].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
     );
 
@@ -48,7 +54,7 @@ export default function PriceChart({ prices, loading }: Props) {
     }
 
     return sortedPrices.filter(item => new Date(item.date) >= startDate);
-  }, [prices, selectedPeriod]);
+  }, [activePrices, selectedPeriod]);
 
   const chartStats = useMemo(() => {
     if (chartData.length < 2) return null;
@@ -95,22 +101,55 @@ export default function PriceChart({ prices, loading }: Props) {
 
   const isPositive = (chartStats?.change ?? 0) >= 0;
 
+  const metalLabel = selectedMetal === "gold" ? "Gold" : "Silver";
+  const metalSymbol = selectedMetal === "gold" ? "XAU" : "XAG";
+  const lineColor = selectedMetal === "gold" ? "#fbbf24" : "#a1a1aa";
+
   return (
-    <div
-      id="analysis"
-      className="rounded-2xl border border-zinc-800 bg-[#111114] p-6 xl:col-span-2"
-    >
+    <div className="rounded-2xl border border-zinc-800 bg-[#111114] p-6 xl:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold">Gold Price Performance</h3>
+          <h3 className="text-lg font-semibold">
+            {metalLabel} Price Performance
+          </h3>
           <p className="mt-1 text-xs text-zinc-500">
-            Historical daily closing prices · XAU / USD
+            Historical daily closing prices · {metalSymbol} / USD
           </p>
         </div>
 
-        <span className="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-400">
-          XAU / USD
-        </span>
+        <div className="flex gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
+          <button
+            type="button"
+            aria-pressed={selectedMetal === "gold"}
+            onClick={() => {
+              setSelectedMetal("gold");
+              setHoveredIndex(null);
+            }}
+            className={`rounded-md px-3 py-2 text-xs font-medium transition ${
+              selectedMetal === "gold"
+                ? "bg-amber-500/15 text-amber-400"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Gold
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={selectedMetal === "silver"}
+            onClick={() => {
+              setSelectedMetal("silver");
+              setHoveredIndex(null);
+            }}
+            className={`rounded-md px-3 py-2 text-xs font-medium transition ${
+              selectedMetal === "silver"
+                ? "bg-zinc-700 text-white"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Silver
+          </button>
+        </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -191,7 +230,7 @@ export default function PriceChart({ prices, loading }: Props) {
                     .map(point => `${point.x},${point.y}`)
                     .join(" ")}
                   fill="none"
-                  stroke="#34d399"
+                  stroke={lineColor}
                   strokeWidth="3"
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -213,7 +252,7 @@ export default function PriceChart({ prices, loading }: Props) {
                       cx={hoveredChartPoint.x}
                       cy={hoveredChartPoint.y}
                       r="6"
-                      fill="#34d399"
+                      fill={lineColor}
                       stroke="#111114"
                       strokeWidth="3"
                       vectorEffect="non-scaling-stroke"
