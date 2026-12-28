@@ -149,7 +149,10 @@ export default function Home() {
 
             {/* 7-Day AI Forecast */}
             <section id="forecast" className="mb-10 scroll-mt-6">
-              <GoldChart />
+              <GoldChart
+                goldPrices={goldHistory}
+                silverPrices={silverHistory}
+              />
             </section>
 
             {/* Forecast Performance */}

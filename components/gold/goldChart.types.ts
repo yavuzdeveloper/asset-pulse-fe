@@ -89,14 +89,21 @@ export type ChartRange = {
   to: string;
 };
 
+export const METAL_COLORS = {
+  gold: "#F59E0B",
+  silver: "#94A3B8",
+} as const;
+
+export type Metal = keyof typeof METAL_COLORS;
+
 export const SERIES_COLORS = {
-  actual: "#FACC15", // Gold
-  naive: "#9CA3AF", // Slate gray
-  randomForest: "#A78BFA", // Violet
-  linearRegression: "#F97316", // Orange
-  xgboost: "#2563EB", // Royal blue
-  historicalForecast: "#2563EB", // Same XGBoost blue
-  tft: "#10B981", // Emerald green
+  actual: METAL_COLORS.gold,
+  naive: "#9CA3AF",
+  randomForest: "#A78BFA",
+  linearRegression: "#F97316",
+  xgboost: "#2563EB",
+  historicalForecast: "#2563EB",
+  tft: "#10B981",
 } as const;
 
 export const SERIES: ChartSeries[] = [
@@ -135,8 +142,12 @@ export const DEFAULT_VISIBILITY: ChartVisibility = {
   tft: true,
 };
 
+import type { GoldPrice } from "@/types/market";
+
 export type Props = {
-  forecast: ForecastResponse;
+  prices: GoldPrice[];
+  metal: "gold" | "silver";
+  forecast: ForecastResponse | null;
   forecastHistory: ForecastHistoryResponse | null;
   visibility: ChartVisibility;
 };
@@ -161,7 +172,7 @@ export const SERIES_INFO = {
   actual: {
     label: "Actual Price",
     model: "Market Data",
-    description: "Observed gold prices",
+    description: "Observed market prices",
   },
   naive: {
     label: "Baseline Forecast",

@@ -17,6 +17,7 @@ export default function GoldPriceChart(props: Readonly<Props>) {
         values={tooltip.values}
         x={tooltip.x}
         y={tooltip.y}
+        metal={props.metal}
       />
     </div>
   );

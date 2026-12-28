@@ -12,6 +12,7 @@ import {
   type ChartVisibility,
   type ForecastResponse,
   type SeriesKey,
+  type Props,
 } from "./goldChart.types";
 
 import {
@@ -20,6 +21,8 @@ import {
   GoldChartLoading,
 } from "./GoldChartStates";
 import { fetchWithRetry } from "@/lib/api";
+import { GoldPrice } from "@/types/market";
+import MetalToggle, { Metal } from "../MetalToggle";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const REFRESH_INTERVAL = 5 * 60 * 1000;
@@ -36,7 +39,7 @@ function resetZoom() {
   window.dispatchEvent(new Event("gold-chart-reset-zoom"));
 }
 
-export default function GoldChart() {
+export default function GoldChart({ goldPrices, silverPrices }: Props) {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [forecastHistory, setForecastHistory] =
     useState<ForecastHistoryResponse | null>(null);
@@ -46,6 +49,10 @@ export default function GoldChart() {
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<ChartView>("forecast");
+  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
+
+  const isGold = selectedMetal === "gold";
+  const selectedPrices = isGold ? goldPrices : silverPrices;
 
   // Load and periodically refresh the 7-day forecast
   useEffect(() => {
@@ -184,67 +191,87 @@ export default function GoldChart() {
     resetZoom();
   }
 
-  if (loading) return <GoldChartLoading />;
-  if (error) return <GoldChartError message={error} />;
-  if (!forecast) return <GoldChartEmpty />;
+  // Gold requires forecast data; Silver only requires historical prices.
+  if (isGold && loading) return <GoldChartLoading />;
+  if (isGold && error) return <GoldChartError message={error} />;
+  if (isGold && !forecast) return <GoldChartEmpty />;
 
-  const availableSeries: SeriesKey[] = [
-    ...(forecast.historical?.length ? (["actual"] as const) : []),
-    ...(forecast.forecasts.some(day => day.naive?.close != null)
-      ? (["naive"] as const)
-      : []),
-    ...(forecast.forecasts.some(day => day.random_forest?.close != null)
-      ? (["randomForest"] as const)
-      : []),
-    ...(forecast.forecasts.some(day => day.xgboost?.close != null)
-      ? (["xgboost"] as const)
-      : []),
-    ...(forecastHistory?.historical_forecasts?.length
-      ? (["historicalForecast"] as const)
-      : []),
-    ...(forecast.forecasts.some(day => day.tft?.close != null)
-      ? (["tft"] as const)
-      : []),
-  ];
+  const availableSeries: SeriesKey[] =
+    isGold && forecast
+      ? [
+          ...(forecast.historical?.length ? (["actual"] as const) : []),
+          ...(forecast.forecasts.some(day => day.naive?.close != null)
+            ? (["naive"] as const)
+            : []),
+          ...(forecast.forecasts.some(day => day.random_forest?.close != null)
+            ? (["randomForest"] as const)
+            : []),
+          ...(forecast.forecasts.some(day => day.xgboost?.close != null)
+            ? (["xgboost"] as const)
+            : []),
+          ...(forecastHistory?.historical_forecasts?.length
+            ? (["historicalForecast"] as const)
+            : []),
+          ...(forecast.forecasts.some(day => day.tft?.close != null)
+            ? (["tft"] as const)
+            : []),
+        ]
+      : ["actual"];
 
   return (
     <section className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-5 shadow-sm">
-      <div className="mb-5">
-        <h2 className="text-xl font-semibold text-white">
-          Gold Price — 7 Day Forecast
-        </h2>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-white">
+            {isGold ? "Gold" : "Silver"} Price
+            {isGold ? " — 7 Day Forecast" : " — Historical Prices"}
+          </h2>
 
-        <p className="text-sm text-zinc-400">
-          Historical Price vs. 7 Trading Day Forecast · XAU / USD
-        </p>
+          <p className="mt-1 text-sm text-zinc-400">
+            {isGold
+              ? "Historical Price vs. 7 Trading Day Forecast"
+              : "Historical Price"}{" "}
+            · {isGold ? "XAU / USD" : "XAG / USD"}
+          </p>
+        </div>
+
+        <div className="shrink-0">
+          <MetalToggle value={selectedMetal} onChange={setSelectedMetal} />
+        </div>
       </div>
 
-      <GoldChartControls
-        activeView={activeView}
-        onForecastFocus={handleForecastFocus}
-        onShowAll={handleShowAll}
-        onReset={handleReset}
-      />
+      {isGold && (
+        <>
+          <GoldChartControls
+            activeView={activeView}
+            onForecastFocus={handleForecastFocus}
+            onShowAll={handleShowAll}
+            onReset={handleReset}
+          />
 
-      <GoldChartLegend
-        visibility={visibility}
-        availableSeries={availableSeries}
-        onToggle={toggleLine}
-      />
+          <GoldChartLegend
+            visibility={visibility}
+            availableSeries={availableSeries}
+            onToggle={toggleLine}
+          />
+        </>
+      )}
 
       <GoldPriceChart
+        prices={selectedPrices}
+        metal={selectedMetal}
         forecast={forecast}
         forecastHistory={forecastHistory}
         visibility={visibility}
       />
 
-      {historyError && (
+      {isGold && historyError && (
         <p className="mt-3 text-sm text-red-400">
           Historical data: {historyError}
         </p>
       )}
 
-      {forecastHistory && (
+      {isGold && forecastHistory && (
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-zinc-800 pt-4">
           <div>
             <p className="text-xs text-zinc-500">Historical Price Data</p>
@@ -264,15 +291,12 @@ export default function GoldChart() {
         </div>
       )}
 
-      <p className="mt-3 text-xs text-zinc-500">
-        Forecasts are experimental and should not be considered financial
-        advice.
-      </p>
-
-      <p className="mt-3 text-xs text-zinc-500">
-        Experimental forecasts. ML predictions have not yet been validated as
-        reliable. Not financial advice.
-      </p>
+      {isGold && (
+        <p className="mt-3 text-xs text-zinc-500">
+          Forecasts are experimental. ML predictions have not yet been validated
+          as reliable. Not financial advice.
+        </p>
+      )}
     </section>
   );
 }

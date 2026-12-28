@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   LineSeries,
-  type IChartApi,
   type ISeriesApi,
   type Time,
   type MouseEventParams,
@@ -28,12 +27,13 @@ import {
 import { VerticalLinePrimitive } from "./VerticalLinePrimitive";
 
 export function useGoldChart({
+  prices,
+  metal,
   forecast,
   visibility,
   forecastHistory,
 }: Readonly<Props>) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
 
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
@@ -62,14 +62,12 @@ export function useGoldChart({
     y: 0,
   });
 
-  // Create chart and prepare data.
   useEffect(() => {
     const container = containerRef.current;
 
     if (!container) return;
 
     const chart = createGoldChart(container);
-    chartRef.current = chart;
 
     const createLine = (
       key: keyof ChartVisibility,
@@ -81,7 +79,10 @@ export function useGoldChart({
         color,
         lineWidth,
         lineStyle,
-        visible: visibilityRef.current[key],
+        visible:
+          metal === "gold" && key !== "actual"
+            ? visibilityRef.current[key]
+            : key === "actual" || visibilityRef.current[key],
         priceLineVisible: false,
         lastValueVisible: true,
         crosshairMarkerVisible: true,
@@ -101,7 +102,6 @@ export function useGoldChart({
     const actualSeries = createLine("actual", SERIES_COLORS.actual, 2);
 
     const naiveSeries = createLine("naive", SERIES_COLORS.naive, 2);
-
     const rfSeries = createLine("randomForest", SERIES_COLORS.randomForest, 3);
 
     const lrSeries = createLine(
@@ -111,17 +111,20 @@ export function useGoldChart({
     );
 
     const xgbSeries = createLine("xgboost", SERIES_COLORS.xgboost, 3);
-
     const tftSeries = createLine("tft", SERIES_COLORS.tft, 3);
 
-    // Prepare actual and forecast data.
-    const actualPrices = forecastHistory?.prices?.length
-      ? forecastHistory.prices
-      : forecast.historical;
+    // Prepare historical prices and forecast data.
+    const chartData = prepareChartData(
+      prices,
+      metal === "gold" ? (forecast?.forecasts ?? []) : [],
+    );
 
-    const chartData = prepareChartData(actualPrices, forecast.forecasts);
+    actualSeries.applyOptions({
+      color: metal === "gold" ? SERIES_COLORS.actual : "#94A3B8",
+    });
 
     actualSeries.setData(chartData.actual);
+
     naiveSeries.setData(chartData.naive);
     rfSeries.setData(chartData.randomForest);
     xgbSeries.setData(chartData.xgboost);
@@ -139,7 +142,7 @@ export function useGoldChart({
         lastSevenActual.length;
 
       actualAverageSeries = chart.addSeries(LineSeries, {
-        color: SERIES_COLORS.actual,
+        color: metal === "gold" ? SERIES_COLORS.actual : "#94A3B8",
         lineWidth: 2,
         lineStyle: 2,
         visible: visibilityRef.current.actual,
@@ -162,7 +165,7 @@ export function useGoldChart({
     const today = new Date().toISOString().slice(0, 10) as Time;
 
     const actualTransitionSeries = chart.addSeries(LineSeries, {
-      color: SERIES_COLORS.actual,
+      color: metal === "gold" ? SERIES_COLORS.actual : "#94A3B8",
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -179,21 +182,30 @@ export function useGoldChart({
     const nowPrimitive = new VerticalLinePrimitive(today, "Today", "right");
     actualSeries.attachPrimitive(nowPrimitive);
 
-    // Forecast start marker.
-    const forecastPoints = forecast.forecasts.filter(day => day.date !== null);
+    // Forecast-related series are Gold-only.
+    const forecastPoints =
+      metal === "gold"
+        ? (forecast?.forecasts ?? []).filter(day => day.date !== null)
+        : [];
 
     const forecastStartDate = forecastPoints[0]?.date;
 
-    const forecastStartPrimitive = forecastStartDate
-      ? new VerticalLinePrimitive(forecastStartDate as Time, "Forecast", "left")
-      : null;
+    const forecastStartPrimitive =
+      forecastStartDate && metal === "gold"
+        ? new VerticalLinePrimitive(
+            forecastStartDate as Time,
+            "Forecast",
+            "left",
+          )
+        : null;
 
     if (forecastStartPrimitive) {
       actualSeries.attachPrimitive(forecastStartPrimitive);
     }
 
     // Historical XGBoost forecasts.
-    const historicalForecasts = forecastHistory?.historical_forecasts ?? [];
+    const historicalForecasts =
+      metal === "gold" ? (forecastHistory?.historical_forecasts ?? []) : [];
 
     const xgboostHistoricalForecasts = historicalForecasts.filter(
       point =>
@@ -226,7 +238,7 @@ export function useGoldChart({
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
-      visible: visibilityRef.current.historicalForecast,
+      visible: metal === "gold" && visibilityRef.current.historicalForecast,
     });
 
     historicalTransitionSeries.setData(
@@ -265,7 +277,7 @@ export function useGoldChart({
         color: SERIES_COLORS.historicalForecast,
         lineWidth: 2,
         lineStyle: 2,
-        visible: visibilityRef.current.historicalForecast,
+        visible: metal === "gold" && visibilityRef.current.historicalForecast,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
@@ -302,7 +314,7 @@ export function useGoldChart({
         {
           key: "actual",
           series: actualSeries,
-          color: SERIES_COLORS.actual,
+          color: metal === "gold" ? SERIES_COLORS.actual : "#94A3B8",
         },
         {
           key: "naive",
@@ -337,7 +349,11 @@ export function useGoldChart({
       ] as const;
 
       const values: TooltipValue[] = seriesList
-        .filter(item => visibilityRef.current[item.key])
+        .filter(
+          item =>
+            visibilityRef.current[item.key] &&
+            (metal === "gold" || item.key === "actual"),
+        )
         .map(item => {
           const data = param.seriesData.get(item.series);
 
@@ -356,14 +372,14 @@ export function useGoldChart({
           values.push({
             series: "Actual Average (7 Days)",
             price: data.value,
-            color: SERIES_COLORS.actual,
+            color: metal === "gold" ? SERIES_COLORS.actual : "#94A3B8",
             dashed: true,
           });
         }
       }
 
       // Historical forecast average.
-      if (forecastAverageSeries) {
+      if (metal === "gold" && forecastAverageSeries) {
         const data = param.seriesData.get(forecastAverageSeries);
 
         if (data && "value" in data) {
@@ -415,12 +431,17 @@ export function useGoldChart({
 
     // Chart navigation.
     const showForecastFocus = () => {
-      const history = forecast.historical.slice(-7);
+      if (metal !== "gold") {
+        chart.timeScale().fitContent();
+        return;
+      }
+
+      const history = chartData.actual.slice(-7);
       const last = forecastPoints.at(-1);
 
       if (history.length > 0 && last?.date) {
         chart.timeScale().setVisibleRange({
-          from: history[0].date as Time,
+          from: history[0].time,
           to: last.date as Time,
         });
       }
@@ -464,7 +485,6 @@ export function useGoldChart({
 
       chart.remove();
 
-      chartRef.current = null;
       seriesRef.current = {};
 
       auxiliarySeriesRef.current = {
@@ -474,14 +494,16 @@ export function useGoldChart({
         forecastAverage: null,
       };
     };
-  }, [forecast, forecastHistory]);
+  }, [prices, metal, forecast, forecastHistory]);
 
   // Update visibility without recreating the chart.
   useEffect(() => {
     Object.entries(visibility).forEach(([key, visible]) => {
       const series = seriesRef.current[key as keyof ChartVisibility];
 
-      series?.applyOptions({ visible });
+      series?.applyOptions({
+        visible: metal === "gold" ? visible : key === "actual" && visible,
+      });
     });
 
     auxiliarySeriesRef.current.actualTransition?.applyOptions({
@@ -493,13 +515,13 @@ export function useGoldChart({
     });
 
     auxiliarySeriesRef.current.historicalTransition?.applyOptions({
-      visible: visibility.historicalForecast,
+      visible: metal === "gold" && visibility.historicalForecast,
     });
 
     auxiliarySeriesRef.current.forecastAverage?.applyOptions({
-      visible: visibility.historicalForecast,
+      visible: metal === "gold" && visibility.historicalForecast,
     });
-  }, [visibility]);
+  }, [visibility, metal]);
 
   return {
     containerRef,

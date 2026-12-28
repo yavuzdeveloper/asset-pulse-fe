@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { GoldPrice } from "@/types/market";
+import { METAL_COLORS } from "./gold/goldChart.types";
+import MetalToggle, { Metal } from "./MetalToggle";
 
 type Props = {
   readonly prices: GoldPrice[];
   readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
 };
-
-type Metal = "gold" | "silver";
 
 const PERIODS = [
   { label: "1W", days: 7 },
@@ -103,7 +103,8 @@ export default function PriceChart({ prices, silverPrices, loading }: Props) {
 
   const metalLabel = selectedMetal === "gold" ? "Gold" : "Silver";
   const metalSymbol = selectedMetal === "gold" ? "XAU" : "XAG";
-  const lineColor = selectedMetal === "gold" ? "#fbbf24" : "#a1a1aa";
+  const lineColor =
+    selectedMetal === "gold" ? METAL_COLORS.gold : METAL_COLORS.silver;
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-[#111114] p-6 xl:col-span-2">
@@ -117,39 +118,13 @@ export default function PriceChart({ prices, silverPrices, loading }: Props) {
           </p>
         </div>
 
-        <div className="flex gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
-          <button
-            type="button"
-            aria-pressed={selectedMetal === "gold"}
-            onClick={() => {
-              setSelectedMetal("gold");
-              setHoveredIndex(null);
-            }}
-            className={`rounded-md px-3 py-2 text-xs font-medium transition ${
-              selectedMetal === "gold"
-                ? "bg-amber-500/15 text-amber-400"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Gold
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={selectedMetal === "silver"}
-            onClick={() => {
-              setSelectedMetal("silver");
-              setHoveredIndex(null);
-            }}
-            className={`rounded-md px-3 py-2 text-xs font-medium transition ${
-              selectedMetal === "silver"
-                ? "bg-zinc-700 text-white"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Silver
-          </button>
-        </div>
+        <MetalToggle
+          value={selectedMetal}
+          onChange={metal => {
+            setSelectedMetal(metal);
+            setHoveredIndex(null);
+          }}
+        />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

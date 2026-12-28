@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { GoldPrice } from "@/types/market";
+import MetalToggle, { Metal } from "./MetalToggle";
 
 type Props = {
   readonly prices: GoldPrice[];
   readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
 };
-
-type Metal = "gold" | "silver";
 
 const PAGE_SIZE = 10;
 
@@ -45,12 +44,6 @@ export default function PriceHistoryTable({
     currentPage * PAGE_SIZE,
   );
 
-  const handleMetalChange = (metal: Metal) => {
-    setSelectedMetal(metal);
-    setCurrentPage(1);
-    setSearchDate("");
-  };
-
   return (
     <section
       id="history"
@@ -64,33 +57,13 @@ export default function PriceHistoryTable({
           </p>
         </div>
 
-        <div className="flex gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
-          <button
-            type="button"
-            aria-pressed={selectedMetal === "gold"}
-            onClick={() => handleMetalChange("gold")}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-              selectedMetal === "gold"
-                ? "bg-amber-500/15 text-amber-400"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Gold / XAU
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={selectedMetal === "silver"}
-            onClick={() => handleMetalChange("silver")}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-              selectedMetal === "silver"
-                ? "bg-zinc-700 text-white"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Silver / XAG
-          </button>
-        </div>
+        <MetalToggle
+          value={selectedMetal}
+          onChange={metal => {
+            setSelectedMetal(metal);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
