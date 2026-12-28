@@ -155,7 +155,10 @@ function HomeContent() {
       <div className="flex h-full">
         <Sidebar />
 
-        <div className="min-w-0 flex-1 overflow-y-auto scroll-smooth">
+        <div
+          id="dashboard-scroll-container"
+          className="min-w-0 flex-1 overflow-y-auto scroll-smooth"
+        >
           <div className="mx-auto w-full max-w-[1600px] px-4 pb-6 pt-20 sm:px-8 md:py-6 lg:px-10">
             <section id="dashboard" className="mb-8 scroll-mt-6">
               <DashboardHeader isStale={isStale} updatedAt={spot?.updated_at} />

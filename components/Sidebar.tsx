@@ -15,15 +15,59 @@ export default function Sidebar() {
   const [activeHash, setActiveHash] = useState("#dashboard");
 
   useEffect(() => {
-    const updateActiveHash = () => {
-      setActiveHash(window.location.hash || "#dashboard");
-    };
+    const scrollContainer = document.getElementById(
+      "dashboard-scroll-container",
+    );
 
-    updateActiveHash();
-    window.addEventListener("hashchange", updateActiveHash);
+    if (!scrollContainer) return;
+
+    const sections = navigationItems
+      .map(item => document.querySelector(item.href))
+      .filter(
+        (section): section is HTMLElement => section instanceof HTMLElement,
+      );
+
+    const observer = new IntersectionObserver(
+      entries => {
+        const visibleSections = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+        if (visibleSections.length === 0) return;
+
+        const activeId = `#${visibleSections[0].target.id}`;
+
+        setActiveHash(activeId);
+
+        // Keep the URL synchronized without triggering another scroll.
+        const currentHash = window.location.hash;
+
+        if (currentHash !== activeId) {
+          window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}${window.location.search}${activeId}`,
+          );
+        }
+      },
+      {
+        root: scrollContainer,
+        rootMargin: "-15% 0px -70% 0px",
+        threshold: 0,
+      },
+    );
+
+    sections.forEach(section => observer.observe(section));
+
+    // Restore the active section from the current URL.
+    const initialHash = window.location.hash;
+
+    if (navigationItems.some(item => item.href === initialHash)) {
+      setActiveHash(initialHash);
+    }
 
     return () => {
-      window.removeEventListener("hashchange", updateActiveHash);
+      observer.disconnect();
     };
   }, []);
 
@@ -37,6 +81,7 @@ export default function Sidebar() {
             setActiveHash(item.href);
             setIsMobileOpen(false);
           }}
+          aria-current={activeHash === item.href ? "location" : undefined}
           className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
             activeHash === item.href
               ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
@@ -58,6 +103,7 @@ export default function Sidebar() {
           href={item.href}
           title={item.label}
           onClick={() => setActiveHash(item.href)}
+          aria-current={activeHash === item.href ? "location" : undefined}
           className={`flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-medium transition lg:justify-start lg:px-3 ${
             activeHash === item.href
               ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
