@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -26,19 +25,39 @@ function HomeContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // URL is the single source of truth for the selected metal.
   const metalParam = searchParams.get("metal");
-  const selectedMetal: Metal =
-    metalParam === "silver" ? "silver" : "gold";
+  const selectedMetal: Metal = metalParam === "silver" ? "silver" : "gold";
 
   const handleMetalChange = (metal: Metal) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("metal", metal);
 
-    router.replace(`${pathname}?${params.toString()}`, {
+    // Preserve the current URL hash.
+    const hash = window.location.hash;
+
+    router.replace(`${pathname}?${params.toString()}${hash}`, {
       scroll: false,
     });
   };
+
+  // Restore the requested section when the page is opened or refreshed.
+  useEffect(() => {
+    const hash = window.location.hash;
+
+    if (!hash) return;
+
+    const targetId = decodeURIComponent(hash.slice(1));
+    const target = document.getElementById(targetId);
+
+    if (!target) return;
+
+    requestAnimationFrame(() => {
+      target.scrollIntoView({
+        behavior: "auto",
+        block: "start",
+      });
+    });
+  }, []);
 
   const [goldHistory, setGoldHistory] = useState<GoldPrice[]>([]);
   const [silverHistory, setSilverHistory] = useState<GoldPrice[]>([]);
@@ -76,8 +95,7 @@ function HomeContent() {
           throw new Error("Could not load market history");
         }
 
-        const historyData: GoldHistoryResponse =
-          await historyResponse.json();
+        const historyData: GoldHistoryResponse = await historyResponse.json();
 
         setGoldHistory(historyData.prices);
         setError(null);
