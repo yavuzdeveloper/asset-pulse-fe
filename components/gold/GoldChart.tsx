@@ -12,7 +12,6 @@ import {
   type ChartVisibility,
   type ForecastResponse,
   type SeriesKey,
-  type Props,
 } from "./goldChart.types";
 
 import {
@@ -21,11 +20,18 @@ import {
   GoldChartLoading,
 } from "./GoldChartStates";
 import { fetchWithRetry } from "@/lib/api";
-import { GoldPrice } from "@/types/market";
-import MetalToggle, { Metal } from "../MetalToggle";
+import type { GoldPrice } from "@/types/market";
+import MetalToggle, { type Metal } from "../MetalToggle";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const REFRESH_INTERVAL = 5 * 60 * 1000;
+
+type GoldChartProps = {
+  goldPrices: GoldPrice[];
+  silverPrices: GoldPrice[];
+  metal: Metal;
+  onMetalChange: (metal: Metal) => void;
+};
 
 function showForecastFocus() {
   window.dispatchEvent(new Event("gold-chart-forecast-focus"));
@@ -39,7 +45,12 @@ function resetZoom() {
   window.dispatchEvent(new Event("gold-chart-reset-zoom"));
 }
 
-export default function GoldChart({ goldPrices, silverPrices }: Props) {
+export default function GoldChart({
+  goldPrices,
+  silverPrices,
+  metal,
+  onMetalChange,
+}: GoldChartProps) {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [forecastHistory, setForecastHistory] =
     useState<ForecastHistoryResponse | null>(null);
@@ -49,9 +60,8 @@ export default function GoldChart({ goldPrices, silverPrices }: Props) {
   const [error, setError] = useState("");
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<ChartView>("forecast");
-  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
 
-  const isGold = selectedMetal === "gold";
+  const isGold = metal === "gold";
   const selectedPrices = isGold ? goldPrices : silverPrices;
 
   // Load and periodically refresh the 7-day forecast
@@ -236,7 +246,7 @@ export default function GoldChart({ goldPrices, silverPrices }: Props) {
         </div>
 
         <div className="shrink-0">
-          <MetalToggle value={selectedMetal} onChange={setSelectedMetal} />
+          <MetalToggle value={metal} onChange={onMetalChange} />
         </div>
       </div>
 
@@ -259,7 +269,7 @@ export default function GoldChart({ goldPrices, silverPrices }: Props) {
 
       <GoldPriceChart
         prices={selectedPrices}
-        metal={selectedMetal}
+        metal={metal}
         forecast={forecast}
         forecastHistory={forecastHistory}
         visibility={visibility}

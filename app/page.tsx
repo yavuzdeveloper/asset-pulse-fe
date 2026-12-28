@@ -1,6 +1,8 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import DashboardHeader from "@/components/DashboardHeader";
 import PriceCard from "@/components/PriceCard";
@@ -15,10 +17,29 @@ import type {
 } from "@/types/market";
 import GoldChart from "@/components/gold/GoldChart";
 import { fetchWithRetry } from "@/lib/api";
+import type { Metal } from "@/components/MetalToggle";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export default function Home() {
+function HomeContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // URL is the single source of truth for the selected metal.
+  const metalParam = searchParams.get("metal");
+  const selectedMetal: Metal =
+    metalParam === "silver" ? "silver" : "gold";
+
+  const handleMetalChange = (metal: Metal) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("metal", metal);
+
+    router.replace(`${pathname}?${params.toString()}`, {
+      scroll: false,
+    });
+  };
+
   const [goldHistory, setGoldHistory] = useState<GoldPrice[]>([]);
   const [silverHistory, setSilverHistory] = useState<GoldPrice[]>([]);
   const [spot, setSpot] = useState<SpotResponse | null>(null);
@@ -55,7 +76,8 @@ export default function Home() {
           throw new Error("Could not load market history");
         }
 
-        const historyData: GoldHistoryResponse = await historyResponse.json();
+        const historyData: GoldHistoryResponse =
+          await historyResponse.json();
 
         setGoldHistory(historyData.prices);
         setError(null);
@@ -117,12 +139,10 @@ export default function Home() {
 
         <div className="min-w-0 flex-1 overflow-y-auto scroll-smooth">
           <div className="mx-auto w-full max-w-[1600px] px-4 pb-6 pt-20 sm:px-8 md:py-6 lg:px-10">
-            {/* Dashboard Header */}
             <section id="dashboard" className="mb-8 scroll-mt-6">
               <DashboardHeader isStale={isStale} updatedAt={spot?.updated_at} />
             </section>
 
-            {/* Market Overview */}
             {error && (
               <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
                 {error}
@@ -147,27 +167,26 @@ export default function Home() {
               />
             </section>
 
-            {/* 7-Day AI Forecast */}
             <section id="forecast" className="mb-10 scroll-mt-6">
               <GoldChart
                 goldPrices={goldHistory}
                 silverPrices={silverHistory}
+                metal={selectedMetal}
+                onMetalChange={handleMetalChange}
               />
             </section>
 
-            {/* Forecast Performance */}
             <section className="mb-10 scroll-mt-6">
               <ForecastCard />
             </section>
 
-            {/* Market Analysis */}
             <section id="analysis" className="mb-10 scroll-mt-6">
               <div className="mb-5">
                 <h2 className="text-lg font-semibold text-white">
                   Market Analysis
                 </h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  Historical gold price movement and market trends
+                  Historical metal price movement and market trends
                 </p>
               </div>
 
@@ -176,20 +195,22 @@ export default function Home() {
                   prices={goldHistory}
                   silverPrices={silverHistory}
                   loading={loading}
+                  metal={selectedMetal}
+                  onMetalChange={handleMetalChange}
                 />
               </div>
             </section>
 
-            {/* Price History */}
             <section id="history" className="mb-10 scroll-mt-6">
               <PriceHistoryTable
                 prices={goldHistory}
                 silverPrices={silverHistory}
                 loading={loading}
+                metal={selectedMetal}
+                onMetalChange={handleMetalChange}
               />
             </section>
 
-            {/* Footer */}
             <footer className="flex flex-col gap-2 border-t border-zinc-800 py-6 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
               <span>AssetPulse · Asset Intelligence Platform</span>
               <span>Market data provided by connected API</span>
@@ -198,5 +219,13 @@ export default function Home() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#09090b]" />}>
+      <HomeContent />
+    </Suspense>
   );
 }

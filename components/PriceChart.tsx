@@ -4,12 +4,14 @@ import { useMemo, useState } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { GoldPrice } from "@/types/market";
 import { METAL_COLORS } from "./gold/goldChart.types";
-import MetalToggle, { Metal } from "./MetalToggle";
+import MetalToggle, { type Metal } from "./MetalToggle";
 
 type Props = {
   readonly prices: GoldPrice[];
   readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
+  readonly metal: Metal;
+  readonly onMetalChange: (metal: Metal) => void;
 };
 
 const PERIODS = [
@@ -21,12 +23,17 @@ const PERIODS = [
   { label: "ALL", months: null },
 ] as const;
 
-export default function PriceChart({ prices, silverPrices, loading }: Props) {
-  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
+export default function PriceChart({
+  prices,
+  silverPrices,
+  loading,
+  metal,
+  onMetalChange,
+}: Props) {
   const [selectedPeriod, setSelectedPeriod] = useState("1W");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const activePrices = selectedMetal === "gold" ? prices : silverPrices;
+  const activePrices = metal === "gold" ? prices : silverPrices;
 
   const chartData = useMemo(() => {
     const sortedPrices = [...activePrices].sort(
@@ -101,10 +108,9 @@ export default function PriceChart({ prices, silverPrices, loading }: Props) {
 
   const isPositive = (chartStats?.change ?? 0) >= 0;
 
-  const metalLabel = selectedMetal === "gold" ? "Gold" : "Silver";
-  const metalSymbol = selectedMetal === "gold" ? "XAU" : "XAG";
-  const lineColor =
-    selectedMetal === "gold" ? METAL_COLORS.gold : METAL_COLORS.silver;
+  const metalLabel = metal === "gold" ? "Gold" : "Silver";
+  const metalSymbol = metal === "gold" ? "XAU" : "XAG";
+  const lineColor = metal === "gold" ? METAL_COLORS.gold : METAL_COLORS.silver;
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-[#111114] p-6 xl:col-span-2">
@@ -119,10 +125,10 @@ export default function PriceChart({ prices, silverPrices, loading }: Props) {
         </div>
 
         <MetalToggle
-          value={selectedMetal}
-          onChange={metal => {
-            setSelectedMetal(metal);
+          value={metal}
+          onChange={nextMetal => {
             setHoveredIndex(null);
+            onMetalChange(nextMetal);
           }}
         />
       </div>

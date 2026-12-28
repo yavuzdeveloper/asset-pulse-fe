@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { GoldPrice } from "@/types/market";
-import MetalToggle, { Metal } from "./MetalToggle";
+import MetalToggle, { type Metal } from "./MetalToggle";
 
 type Props = {
   readonly prices: GoldPrice[];
   readonly silverPrices: GoldPrice[];
   readonly loading: boolean;
+  readonly metal: Metal;
+  readonly onMetalChange: (metal: Metal) => void;
 };
 
 const PAGE_SIZE = 10;
@@ -17,13 +19,14 @@ export default function PriceHistoryTable({
   prices,
   silverPrices,
   loading,
+  metal,
+  onMetalChange,
 }: Props) {
-  const [selectedMetal, setSelectedMetal] = useState<Metal>("gold");
   const [searchDate, setSearchDate] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const activePrices = selectedMetal === "gold" ? prices : silverPrices;
+  const activePrices = metal === "gold" ? prices : silverPrices;
 
   const filteredHistory = useMemo(() => {
     const filtered = activePrices.filter(item =>
@@ -53,15 +56,15 @@ export default function PriceHistoryTable({
         <div>
           <h3 className="text-lg font-semibold">Price History</h3>
           <p className="mt-1 text-xs text-zinc-500">
-            Historical {selectedMetal} market data
+            Historical {metal} market data
           </p>
         </div>
 
         <MetalToggle
-          value={selectedMetal}
-          onChange={metal => {
-            setSelectedMetal(metal);
+          value={metal}
+          onChange={nextMetal => {
             setCurrentPage(1);
+            onMetalChange(nextMetal);
           }}
         />
       </div>
